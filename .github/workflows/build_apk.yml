@@ -26,8 +26,8 @@ jobs:
           <manifest xmlns:android="http://android.com">
             <uses-permission android:name="android.permission.INTERNET" />
             <uses-permission android:name="android.permission.CAMERA" />
-            <application android:label="CL-AquaPipe" android:icon="@drawable/icon" android:theme="@android:style/Theme.NoTitleBar">
-              <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize">
+            <application android:label="CL-AquaPipe" android:icon="@drawable/icon" android:usesCleartextTraffic="true" android:theme="@android:style/Theme.NoTitleBar">
+              <activity android:name="hu.claquapipe.mobil.MainActivity" android:exported="true" android:configChanges="orientation|screenSize">
                 <intent-filter>
                   <action android:name="android.intent.action.MAIN" />
                   <category android:name="android.intent.category.LAUNCHER" />
