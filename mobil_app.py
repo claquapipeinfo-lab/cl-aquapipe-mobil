@@ -7,6 +7,7 @@ import importlib
 from datetime import datetime
 import fitz
 import streamlit.components.v1 as components
+from supabase import create_client
 
 st.set_page_config(
     page_title="CL-AquaPipe Mobil",
@@ -14,7 +15,32 @@ st.set_page_config(
     layout="centered",
     initial_sidebar_state="collapsed"
 )
-st.markdown('<link rel="manifest" href="/app/static/manifest.json">', unsafe_allow_html=True)
+
+# --- PRIVÁT PIN-KÓDOS VÉDELEM ---
+APP_PIN = "2026"
+if "belepve" not in st.session_state:
+    st.session_state.belepve = False
+
+if not st.session_state.belepve:
+    st.markdown("<h3 style='text-align:center;color:#D4AF37;'>🔒 CL-AquaPipe Privát Hozzáférés</h3>", unsafe_allow_html=True)
+    pin_in = st.text_input("Add meg a belépési PIN-kódot:", type="password")
+    if st.button("🔓 Belépés", type="primary", use_container_width=True):
+        if pin_in == APP_PIN:
+            st.session_state.belepve = True
+            st.rerun()
+        else:
+            st.error("Hibás PIN-kód!")
+    st.stop()
+
+SUPABASE_URL = "https://supabase.co"
+SUPABASE_KEY = "sb_publishable_yjYJuPNcPYrH2_bYJpheOg_71U67WKZ"
+BUCKET_NEV = "cl-aquapipe-fajlok"
+
+@st.cache_resource
+def get_sb():
+    return create_client(SUPABASE_URL, SUPABASE_KEY)
+
+sb = get_sb()
 
 st.markdown("""
 <style>
@@ -39,30 +65,23 @@ st.markdown("""
 </style>
 <div class="mobil-fejlec">
     <h3>🔧 CL-AquaPipe Mobil & Tablet</h3>
-    <p>Helyszíni Árajánlat • Jegyzőkönyvek • Digitális Aláírás • Kamera</p>
+    <p>Privát Felhő Adatbázis • Helyszíni Ajánlat • Jegyzőkönyvek • Aláírás</p>
 </div>
 """, unsafe_allow_html=True)
 
 MUNKA_FAJL = "sajat_munkadijak.csv"
-ANYAG_FAJL = "anyag_adatbazis.csv"
-CRM_FAJL = "ajanlatok_crm.csv"
-NAPTÁR_FAJL = "munkanaptar.csv"
+ANYAG_FAJL = "anyaglista.csv"
 PDF_MAPPA = "PDF_Ajanlatok"
 FOTO_MAPPA = "helyszini_fotok"
-
 os.makedirs(PDF_MAPPA, exist_ok=True)
 os.makedirs(FOTO_MAPPA, exist_ok=True)
 
 if "m_kosar" not in st.session_state:
     st.session_state.m_kosar = []
 
-if os.path.exists("adatbazis.py"):
-    import adatbazis as db
-    db.inicializal_db(CRM_FAJL)
-
 menu = st.radio(
     "Menü:",
-    ["👤 Ügyfél", "🧮 Ajánlat", "📑 Dokumentum", "✍️ Aláírás", "📸 Kamera", "📅 Naptár & Szinkron"],
+    ["👤 Ügyfél", "🧮 Ajánlat", "📑 Dokumentum", "✍️ Aláírás", "📸 Kamera", "📅 Naptár"],
     horizontal=True,
     label_visibility="collapsed"
 )
@@ -70,22 +89,25 @@ menu = st.radio(
 if "m_ugyfel" not in st.session_state:
     st.session_state.m_ugyfel = {"nev": "", "cim": "", "tel": "", "email": ""}
 
-# 1. ÜGYFÉL ADATOK ÉS ÜGYFÉLTÖRZS
+# 1. ÜGYFÉL ADATOK (KÖZVETLENÜL A KÖZÖS SUPABASE FELHŐBŐL)
 if menu == "👤 Ügyfél":
-    st.subheader("👤 Ügyfél kiválasztása vagy rögzítése")
-    if os.path.exists("adatbazis.py"):
-        df_u = db.osszes_ugyfel()
-        if not df_u.empty:
-            u_lista = ["+ Új ügyfél megadása"] + [f"{r['nev']} ({r['cim']})" for _, r in df_u.iterrows()]
-            val_u = st.selectbox("Betöltés az Ügyféltörzsből:", u_lista)
-            if val_u != "+ Új ügyfél megadása":
-                sor_u = df_u[df_u.apply(lambda r: f"{r['nev']} ({r['cim']})" == val_u, axis=1)].iloc[0]
-                st.session_state.m_ugyfel = {
-                    "nev": sor_u["nev"],
-                    "cim": sor_u["cim"],
-                    "tel": sor_u["telefon"],
-                    "email": sor_u["email"]
-                }
+    st.subheader("👤 Ügyféltörzs (Élő Felhő Szinkron)")
+    try:
+        felho_u = sb.table("ugyfelek").select("*").order("nev").execute().data or []
+    except Exception:
+        felho_u = []
+
+    if felho_u:
+        u_lista = ["+ Új ügyfél megadása"] + [f"{r['nev']} ({r.get('cim', '')})" for r in felho_u]
+        val_u = st.selectbox("Válassz ügyfelet a közös adatbázisból:", u_lista)
+        if val_u != "+ Új ügyfél megadása":
+            sor_u = next(r for r in felho_u if f"{r['nev']} ({r.get('cim', '')})" == val_u)
+            st.session_state.m_ugyfel = {
+                "nev": sor_u.get("nev", ""),
+                "cim": sor_u.get("cim", ""),
+                "tel": sor_u.get("telefon", ""),
+                "email": sor_u.get("email", "")
+            }
 
     u_nev = st.text_input("Ügyfél neve / Cégnév:", value=st.session_state.m_ugyfel["nev"], placeholder="Pl. Kovács János")
     u_cim = st.text_input("Helyszín (Irsz., Település, Utca):", value=st.session_state.m_ugyfel["cim"], placeholder="2890 Tata, Fő u. 12.")
@@ -93,10 +115,18 @@ if menu == "👤 Ügyfél":
     u_email = st.text_input("E-mail cím:", value=st.session_state.m_ugyfel["email"], placeholder="ugyfel@email.hu")
     st.session_state.m_ugyfel = {"nev": u_nev, "cim": u_cim, "tel": u_tel, "email": u_email}
 
-    if st.button("💾 Ügyfél mentése az SQLite adatbázisba", type="primary", use_container_width=True):
-        if u_nev.strip() and os.path.exists("adatbazis.py"):
-            db.ugyfel_mentes(u_nev.strip(), u_cim.strip(), u_tel.strip(), u_email.strip(), "", "Családi ház", "Mobilról rögzítve")
-            st.success("✅ Ügyfél elmentve!")
+    if st.button("☁️ Mentés a közös felhőbe (PC-n azonnal látszik)", type="primary", use_container_width=True):
+        if u_nev.strip():
+            sb.table("ugyfelek").insert({
+                "nev": u_nev.strip(),
+                "cim": u_cim.strip(),
+                "telefon": u_tel.strip(),
+                "email": u_email.strip(),
+                "ingatlan": "Családi ház",
+                "megjegyzes": "Mobilról rögzítve",
+                "letrehozva": datetime.now().strftime("%Y.%m.%d.")
+            }).execute()
+            st.success("✅ Ügyfél elmentve a közös felhő-adatbázisba!")
 
 # 2. HELYSZÍNI ÁRAJÁNLAT & CSÚSZKÁS ÁRAZÓ
 elif menu == "🧮 Ajánlat":
@@ -126,20 +156,23 @@ elif menu == "🧮 Ajánlat":
     with st.expander("📦 Anyag hozzáadása a készletből"):
         if os.path.exists(ANYAG_FAJL):
             df_a = pd.read_csv(ANYAG_FAJL, sep=";", encoding="utf-8-sig")
+            nev_col = next((c for c in df_a.columns if "nev" in c.lower() or "megnevez" in c.lower()), df_a.columns[0])
+            ar_col = next((c for c in df_a.columns if "ar" in c.lower() or "ár" in c.lower()), df_a.columns[-1])
             keres = st.text_input("Anyag keresése (pl. könyök, cső, bojler):")
-            sz_a = df_a[df_a["nev"].str.lower().str.contains(keres.lower(), na=False)] if keres else df_a.head(50)
+            sz_a = df_a[df_a[nev_col].astype(str).str.lower().str.contains(keres.lower(), na=False)] if keres else df_a.head(50)
             if not sz_a.empty:
-                a_op = {f"{r['nev']} — {int(r['brutto_ar']):,} HUF": r for _, r in sz_a.head(80).iterrows()}
+                a_op = {f"{r[nev_col]} — {int(float(r[ar_col])):,} HUF": r for _, r in sz_a.head(80).iterrows()}
                 val_a = st.selectbox("Termék:", list(a_op.keys()))
                 a_menny = st.number_input("Anyag mennyiség:", min_value=1, value=1)
                 if st.button("➕ Anyag kosárba", use_container_width=True):
                     ra = a_op[val_a]
+                    egys_a = int(float(ra[ar_col]))
                     st.session_state.m_kosar.append({
                         "Típus": "Anyag",
-                        "Megnevezés": ra["nev"],
+                        "Megnevezés": str(ra[nev_col]),
                         "Mennyiség": a_menny,
-                        "Egységár (Bruttó)": int(ra["brutto_ar"]),
-                        "Összesen (Bruttó)": int(ra["brutto_ar"]) * a_menny
+                        "Egységár (Bruttó)": egys_a,
+                        "Összesen (Bruttó)": egys_a * a_menny
                     })
                     st.success("Anyag hozzáadva!")
 
@@ -154,9 +187,9 @@ elif menu == "🧮 Ajánlat":
                 st.session_state.m_kosar.pop(i)
                 st.rerun()
 
-# 3. DOKUMENTUMOK GENERÁLÁSA MOBILON
+# 3. DOKUMENTUMOK GENERÁLÁSA ÉS FELTÖLTÉSE A KÖZÖS ONLINE TÁRHELYRE
 elif menu == "📑 Dokumentum":
-    st.subheader("📑 Hivatalos Dokumentumok (Mobil)")
+    st.subheader("📑 Hivatalos Dokumentumok")
     if os.path.exists("dokumentumok.py"):
         import dokumentumok as dok
         importlib.reload(dok)
@@ -209,10 +242,21 @@ elif menu == "📑 Dokumentum":
             pdf_b, rn = dok.general_atadas_atveteli(csomag), "Atadas_Atveteli"
 
         fnev = f"CL_AquaPipe_{rn}_{datetime.now().strftime('%Y%m%d_%H%M')}.pdf"
-        if st.button("💾 PDF Mentése a közös mappába", type="primary", use_container_width=True):
-            with open(os.path.join(PDF_MAPPA, fnev), "wb") as f:
-                f.write(pdf_b.getvalue())
-        st.success(f"✅ Elmentve: {fnev}")
+        if st.button("☁️ PDF Feltöltése a Közös Online Tárhelyre", type="primary", use_container_width=True):
+            try:
+                sb.storage.from_(BUCKET_NEV).upload(f"pdf/{fnev}", pdf_b.getvalue(), {"content-type": "application/pdf", "x-upsert": "true"})
+                sb.table("ajanlatok").insert({
+                    "datum": datetime.now().strftime("%Y.%m.%d."),
+                    "ugyfel": st.session_state.m_ugyfel["nev"],
+                    "cim": st.session_state.m_ugyfel["cim"],
+                    "vegosszeg": f"{v_ar:,} Ft",
+                    "statusz": rn,
+                    "tetelek": leir[:500]
+                }).execute()
+                st.success(f"✅ '{fnev}' feltöltve a közös tárhelyre (a PC-n is azonnal elérhető)!")
+            except Exception as e:
+                st.error(f"Feltöltési hiba: {e}")
+
         st.download_button("📥 PDF Letöltése / Megosztása telefonon", data=pdf_b, file_name=fnev, mime="application/pdf", use_container_width=True)
 
         doc_v = fitz.open(stream=pdf_b.getvalue(), filetype="pdf")
@@ -267,48 +311,44 @@ elif menu == "✍️ Aláírás":
             os.remove("ugyfel_alairas_akt.png")
             st.rerun()
 
+# 5. TELEFONOS KAMERA FOTÓZÁS ÉS AZONNALI FELHŐ FELTÖLTÉS
 elif menu == "📸 Kamera":
     st.subheader("📸 Helyszíni Fotózás Kamerával")
     f_kat = st.selectbox("Kategória:", ["1. Előtte / Feltárt hiba", "2. Nyomvonal / Falhorony", "3. Nyomáspróba mérés", "4. Kész állapot / Átadás"])
     f_leir = st.text_input("Fotó leírása:", placeholder="Pl. Fürdőszoba nyomóvezeték")
     kamera_kep = st.camera_input("Készíts fotót a telefon kamerájával:")
     if kamera_kep:
-        if st.button("💾 Fotó mentése az ügyfél naplójába", type="primary", use_container_width=True):
-            unev = st.session_state.m_ugyfel["nev"] or "Mobil_Ugyfel"
-            tiszta = re.sub(r"[^\w\-]", "_", unev)
-            umappa = os.path.join(FOTO_MAPPA, tiszta)
-            os.makedirs(umappa, exist_ok=True)
-            ut = os.path.join(umappa, f"kam_{datetime.now().strftime('%Y%m%d_%H%M%S')}.jpg")
-            with open(ut, "wb") as fk:
-                fk.write(kamera_kep.getbuffer())
-            naplo = os.path.join(FOTO_MAPPA, "foto_adatbazis.csv")
-            dfn = pd.read_csv(naplo, sep=";", encoding="utf-8-sig") if os.path.exists(naplo) else pd.DataFrame(columns=["Datum", "Ugyfel", "Helyszin", "Kategoria", "Leiras", "Fajlnev"])
-            dfn = pd.concat([dfn, pd.DataFrame([{
-                "Datum": datetime.now().strftime("%Y.%m.%d."),
-                "Ugyfel": unev,
-                "Helyszin": st.session_state.m_ugyfel["cim"],
-                "Kategoria": f_kat,
-                "Leiras": f_leir or "Kamerafotó",
-                "Fajlnev": ut
-            }])], ignore_index=True)
-            dfn.to_csv(naplo, sep=";", index=False, encoding="utf-8-sig")
-            st.success("✅ Fotó elmentve! A laptopon és a Fotómelléklet PDF-ben is azonnal megjelenik!")
+        if st.button("☁️ Fotó feltöltése a közös felhőbe", type="primary", use_container_width=True):
+            unev = re.sub(r"[^\w\-]", "_", st.session_state.m_ugyfel["nev"] or "Mobil_Ugyfel")
+            fnev_k = f"{unev}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.jpg"
+            try:
+                sb.storage.from_(BUCKET_NEV).upload(f"fotok/{fnev_k}", kamera_kep.getvalue(), {"content-type": "image/jpeg", "x-upsert": "true"})
+                st.success(f"✅ Fotó feltöltve a közös tárhelyre ({fnev_k})!")
+            except Exception as e:
+                st.error(f"Feltöltési hiba: {e}")
 
-elif menu == "📅 Naptár & Szinkron":
-    st.subheader("📅 Munkanaptár & 🔄 Laptop Szinkronizáció")
-    if os.path.exists(NAPTÁR_FAJL):
-        dfn = pd.read_csv(NAPTÁR_FAJL, sep=";", encoding="utf-8-sig")
-        if not dfn.empty:
-            for _, r in dfn.iterrows():
-                st.info(f"📅 **{r['Datum']}** ({r['Idosav']}) — **{r['Ugyfel']}** | {r['Helyszin']} (*{r['Feladat']}*)")
-    st.divider()
-    st.markdown("#### 🔄 Összekapcsolás a laptoppal")
-    sz_mappa = st.text_input("Közös szinkronizációs mappa útvonala:", value="/storage/emulated/0/Download/CL_AquaPipe_Szinkron")
-    if st.button("🔄 Azonnali Szinkronizálás Laptop ↔ Telefon", type="primary", use_container_width=True):
-        if os.path.exists("szinkron.py"):
-            import szinkron as sz
-            ok, uzenet = sz.szinkronizal_mappaval(sz_mappa)
-            if ok:
-                st.success(uzenet)
-            else:
-                st.error(uzenet)
+# 6. KÖZÖS FELHŐ MUNKANAPTÁR
+elif menu == "📅 Naptár":
+    st.subheader("📅 Közös Munkanaptár")
+    n_dat = st.date_input("Dátum:", value=datetime.now().date())
+    n_ido = st.text_input("Idősáv:", value="08:00 – 12:00")
+    n_fel = st.text_input("Feladat:", placeholder="Pl. Bojler csere")
+    if st.button("➕ Időpont rögzítése a közös naptárba", type="primary", use_container_width=True):
+        sb.table("naptar").insert({
+            "datum": str(n_dat),
+            "idosav": n_ido,
+            "ugyfel": st.session_state.m_ugyfel["nev"] or "Ügyfél",
+            "helyszin": st.session_state.m_ugyfel["cim"],
+            "feladat": n_fel,
+            "tipus": "Tervezett szerelés",
+            "statusz": "Ütemezve"
+        }).execute()
+        st.success("✅ Rögzítve a közös naptárba!")
+        st.rerun()
+
+    try:
+        nap_lista = sb.table("naptar").select("*").order("datum").execute().data or []
+        for r in nap_lista:
+            st.info(f"📅 **{r.get('datum')}** ({r.get('idosav')}) — **{r.get('ugyfel')}** | {r.get('helyszin')} (*{r.get('feladat')}*)")
+    except Exception:
+        pass
