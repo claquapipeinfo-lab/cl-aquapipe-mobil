@@ -78,6 +78,9 @@ os.makedirs(FOTO_MAPPA, exist_ok=True)
 
 if "m_kosar" not in st.session_state:
     st.session_state.m_kosar = []
+if st.button("🔄 Azonnali frissítés a közös felhőből", use_container_width=True):
+    st.cache_resource.clear()
+    st.rerun()
 
 menu = st.radio(
     "Menü:",
@@ -117,16 +120,19 @@ if menu == "👤 Ügyfél":
 
     if st.button("☁️ Mentés a közös felhőbe (PC-n azonnal látszik)", type="primary", use_container_width=True):
         if u_nev.strip():
-            sb.table("ugyfelek").insert({
-                "nev": u_nev.strip(),
-                "cim": u_cim.strip(),
-                "telefon": u_tel.strip(),
-                "email": u_email.strip(),
-                "ingatlan": "Családi ház",
-                "megjegyzes": "Mobilról rögzítve",
-                "letrehozva": datetime.now().strftime("%Y.%m.%d.")
-            }).execute()
-            st.success("✅ Ügyfél elmentve a közös felhő-adatbázisba!")
+            try:
+                sb.table("ugyfelek").insert({
+                    "nev": u_nev.strip(),
+                    "cim": u_cim.strip(),
+                    "telefon": u_tel.strip(),
+                    "email": u_email.strip(),
+                    "ingatlan": "Családi ház",
+                    "megjegyzes": "Mobilról rögzítve",
+                    "letrehozva": datetime.now().strftime("%Y.%m.%d.")
+                }).execute()
+                st.success("✅ Ügyfél elmentve a közös felhő-adatbázisba!")
+            except Exception as e:
+                st.error(f"Felhő mentési hiba: {e}")
 
 # 2. HELYSZÍNI ÁRAJÁNLAT & CSÚSZKÁS ÁRAZÓ
 elif menu == "🧮 Ajánlat":
