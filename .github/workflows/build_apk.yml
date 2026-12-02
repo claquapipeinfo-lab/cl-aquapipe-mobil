@@ -12,11 +12,14 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
       - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.5'
       - name: APK elokeszitese es forditasa
         run: |
-          mkdir -p app/src/main/java/hu/claquapipe/mobil app/src/main/res/drawable
-          cp logo.png app/src/main/res/drawable/icon.png
-          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          mkdir -p gradle_proj/app/src/main/java/hu/claquapipe/mobil gradle_proj/app/src/main/res/drawable
+          cp logo.png gradle_proj/app/src/main/res/drawable/icon.png
+          cat << 'EOF' > gradle_proj/app/src/main/AndroidManifest.xml
           <manifest xmlns:android="http://android.com" package="hu.claquapipe.mobil">
             <uses-permission android:name="android.permission.INTERNET" />
             <uses-permission android:name="android.permission.CAMERA" />
@@ -30,7 +33,7 @@ jobs:
             </application>
           </manifest>
           EOF
-          cat << 'EOF' > app/src/main/java/hu/claquapipe/mobil/MainActivity.java
+          cat << 'EOF' > gradle_proj/app/src/main/java/hu/claquapipe/mobil/MainActivity.java
           package hu.claquapipe.mobil;
           import android.app.Activity;
           import android.os.Bundle;
@@ -56,8 +59,6 @@ jobs:
             }
           }
           EOF
-          mkdir -p gradle_proj/app/src/main
-          cp -r app/src/main/* gradle_proj/app/src/main/
           cat << 'EOF' > gradle_proj/settings.gradle
           include ':app'
           EOF
@@ -83,8 +84,7 @@ jobs:
           }
           EOF
           cd gradle_proj
-          gradle wrapper --gradle-version 8.5
-          ./gradlew assembleDebug
+          gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: CL-AquaPipe-APK
