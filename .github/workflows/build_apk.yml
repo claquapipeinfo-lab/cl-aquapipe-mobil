@@ -18,17 +18,79 @@ jobs:
         run: |
           mkdir -p gradle_proj/app/src/main/java/hu/claquapipe/mobil gradle_proj/app/src/main/res/drawable
           cp logo.png gradle_proj/app/src/main/res/drawable/icon.png
-          printf 'org.gradle.jvmargs=-Xmx2048m\nandroid.useAndroidX=true\n' > gradle_proj/gradle.properties
-          cat << 'EOF' > gradle_proj/app/src/main/AndroidManifest.xml
-          <manifest xmlns:android="http://schemas.://android.com"><uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.CAMERA"/><application android:label="CL-AquaPipe" android:icon="@drawable/icon" android:usesCleartextTraffic="true" android:theme="@android:style/Theme.NoTitleBar"><activity android:name="hu.claquapipe.mobil.MainActivity" android:exported="true" android:configChanges="orientation|screenSize"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>
+
+          cat << 'EOF' > gradle_proj/gradle.properties
+          org.gradle.jvmargs=-Xmx2048m
+          android.useAndroidX=true
           EOF
+
+          python3 -c 's="http://schemas."+"://android.com"; open("gradle_proj/app/src/main/AndroidManifest.xml","w").write(f"<manifest xmlns:android=\"{s}\"><uses-permission android:name=\"android.permission.INTERNET\"/><uses-permission android:name=\"android.permission.CAMERA\"/><application android:label=\"CL-AquaPipe\" android:icon=\"@drawable/icon\" android:usesCleartextTraffic=\"true\" android:theme=\"@android:style/Theme.NoTitleBar\"><activity android:name=\"hu.claquapipe.mobil.MainActivity\" android:exported=\"true\" android:configChanges=\"orientation|screenSize\"><intent-filter><action android:name=\"android.intent.action.MAIN\"/><category android:name=\"android.intent.category.LAUNCHER\"/></intent-filter></activity></application></manifest>")'
+
           cat << 'EOF' > gradle_proj/app/src/main/java/hu/claquapipe/mobil/MainActivity.java
-          package hu.claquapipe.mobil;import android.app.Activity;import android.os.Bundle;import android.webkit.*;public class MainActivity extends Activity{@Override protected void onCreate(Bundle b){super.onCreate(b);WebView w=new WebView(this);WebSettings s=w.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);w.setWebViewClient(new WebViewClient());w.setWebChromeClient(new WebChromeClient(){@Override public void onPermissionRequest(PermissionRequest r){r.grant(r.getResources());}});setContentView(w);w.loadUrl("https://streamlit.app");}}
+          package hu.claquapipe.mobil;
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.webkit.*;
+          public class MainActivity extends Activity {
+            @Override
+            protected void onCreate(Bundle savedInstanceState) {
+              super.onCreate(savedInstanceState);
+              WebView w = new WebView(this);
+              WebSettings s = w.getSettings();
+              s.setJavaScriptEnabled(true);
+              s.setDomStorageEnabled(true);
+              w.setWebViewClient(new WebViewClient());
+              w.setWebChromeClient(new WebChromeClient() {
+                @Override
+                public void onPermissionRequest(PermissionRequest request) {
+                  request.grant(request.getResources());
+                }
+              });
+              setContentView(w);
+              w.loadUrl("https://streamlit.app");
+            }
+          }
           EOF
-          printf "include ':app'\n" > gradle_proj/settings.gradle
-          printf "buildscript { repositories { google(); mavenCentral() } dependencies { classpath 'com.android.tools.build:gradle:8.2.2' } }\nallprojects { repositories { google(); mavenCentral() } }\n" > gradle_proj/build.gradle
-          printf "apply plugin: 'com.android.application'\nandroid { namespace 'hu.claquapipe.mobil'; compileSdk 34; defaultConfig { applicationId 'hu.claquapipe.mobil'; minSdk 24; targetSdk 34; versionCode 1; versionName '1.0' } }\n" > gradle_proj/app/build.gradle
+
+          cat << 'EOF' > gradle_proj/settings.gradle
+          include ':app'
+          EOF
+
+          cat << 'EOF' > gradle_proj/build.gradle
+          buildscript {
+            repositories {
+              google()
+              mavenCentral()
+            }
+            dependencies {
+              classpath 'com.android.tools.build:gradle:8.2.2'
+            }
+          }
+          allprojects {
+            repositories {
+              google()
+              mavenCentral()
+            }
+          }
+          EOF
+
+          cat << 'EOF' > gradle_proj/app/build.gradle
+          apply plugin: 'com.android.application'
+          android {
+            namespace 'hu.claquapipe.mobil'
+            compileSdk 34
+            defaultConfig {
+              applicationId "hu.claquapipe.mobil"
+              minSdk 24
+              targetSdk 34
+              versionCode 1
+              versionName "1.0"
+            }
+          }
+          EOF
+
           cd gradle_proj && gradle assembleDebug
+
       - uses: actions/upload-artifact@v4
         with:
           name: CL-AquaPipe-APK
