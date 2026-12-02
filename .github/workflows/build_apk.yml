@@ -1,0 +1,91 @@
+name: CL-AquaPipe Android APK Forditas
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: APK elokeszitese es forditasa
+        run: |
+          mkdir -p app/src/main/java/hu/claquapipe/mobil app/src/main/res/drawable
+          cp logo.png app/src/main/res/drawable/icon.png
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <manifest xmlns:android="http://android.com" package="hu.claquapipe.mobil">
+            <uses-permission android:name="android.permission.INTERNET" />
+            <uses-permission android:name="android.permission.CAMERA" />
+            <application android:label="CL-AquaPipe" android:icon="@drawable/icon" android:theme="@android:style/Theme.NoTitleBar">
+              <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN" />
+                  <category android:name="android.intent.category.LAUNCHER" />
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          cat << 'EOF' > app/src/main/java/hu/claquapipe/mobil/MainActivity.java
+          package hu.claquapipe.mobil;
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.webkit.*;
+          public class MainActivity extends Activity {
+            @Override
+            protected void onCreate(Bundle savedInstanceState) {
+              super.onCreate(savedInstanceState);
+              WebView w = new WebView(this);
+              WebSettings s = w.getSettings();
+              s.setJavaScriptEnabled(true);
+              s.setDomStorageEnabled(true);
+              s.setAllowFileAccess(true);
+              w.setWebViewClient(new WebViewClient());
+              w.setWebChromeClient(new WebChromeClient() {
+                @Override
+                public void onPermissionRequest(PermissionRequest request) {
+                  request.grant(request.getResources());
+                }
+              });
+              setContentView(w);
+              w.loadUrl("https://streamlit.app");
+            }
+          }
+          EOF
+          mkdir -p gradle_proj/app/src/main
+          cp -r app/src/main/* gradle_proj/app/src/main/
+          cat << 'EOF' > gradle_proj/settings.gradle
+          include ':app'
+          EOF
+          cat << 'EOF' > gradle_proj/build.gradle
+          buildscript {
+            repositories { google(); mavenCentral() }
+            dependencies { classpath 'com.android.tools.build:gradle:8.2.2' }
+          }
+          allprojects { repositories { google(); mavenCentral() } }
+          EOF
+          cat << 'EOF' > gradle_proj/app/build.gradle
+          apply plugin: 'com.android.application'
+          android {
+            namespace 'hu.claquapipe.mobil'
+            compileSdk 34
+            defaultConfig {
+              applicationId "hu.claquapipe.mobil"
+              minSdk 24
+              targetSdk 34
+              versionCode 1
+              versionName "1.0"
+            }
+          }
+          EOF
+          cd gradle_proj
+          gradle wrapper --gradle-version 8.5
+          ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CL-AquaPipe-APK
+          path: gradle_proj/app/build/outputs/apk/debug/app-debug.apk
