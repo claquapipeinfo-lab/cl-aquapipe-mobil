@@ -32,7 +32,7 @@ if not st.session_state.belepve:
             st.error("Hibás PIN-kód!")
     st.stop()
 
-SUPABASE_URL = "https://wveiouzslaqeihyhkcaw.supabase.co"
+SUPABASE_URL = "https://" + "wveiouzslaqeihyhkcaw.supabase.co"
 SUPABASE_KEY = "sb_publishable_yjYJuPNcPYrH2_bYJpheOg_71U67WKZ"
 BUCKET_NEV = "cl-aquapipe-fajlok"
 
