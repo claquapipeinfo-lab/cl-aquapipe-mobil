@@ -19,8 +19,12 @@ jobs:
         run: |
           mkdir -p gradle_proj/app/src/main/java/hu/claquapipe/mobil gradle_proj/app/src/main/res/drawable
           cp logo.png gradle_proj/app/src/main/res/drawable/icon.png
+          cat << 'EOF' > gradle_proj/gradle.properties
+          org.gradle.jvmargs=-Xmx2048m
+          android.useAndroidX=true
+          EOF
           cat << 'EOF' > gradle_proj/app/src/main/AndroidManifest.xml
-          <manifest xmlns:android="http://android.com" package="hu.claquapipe.mobil">
+          <manifest xmlns:android="http://android.com">
             <uses-permission android:name="android.permission.INTERNET" />
             <uses-permission android:name="android.permission.CAMERA" />
             <application android:label="CL-AquaPipe" android:icon="@drawable/icon" android:theme="@android:style/Theme.NoTitleBar">
