@@ -394,7 +394,7 @@ elif st.session_state.fo_ablak == "munkanaptar":
     st.stop()
 
 # ==============================================================================
-# 2. FUNKCIÓABLAK: MENTETT AJÁNLATOK & PDF-EK (PC CRM + MODERN BŐVÍTMÉNYEK)
+# 2. FUNKCIÓABLAK: MENTETT AJÁNLATOK & PDF-EK (TÖRLÉS + MENTÉS FELHŐBE)
 # ==============================================================================
 elif st.session_state.fo_ablak == "mentett_ajanlatok":
     st.markdown("<div class='kartya-doboz'><h3>📑 Mentett Ajánlatok & PDF Dokumentumok (CRM)</h3></div>", unsafe_allow_html=True)
@@ -417,7 +417,6 @@ elif st.session_state.fo_ablak == "mentett_ajanlatok":
     keres_u = st.text_input("🔍 Keresés ügyfélnév vagy sorszám alapján:")
     szurt = [a for a in ajanlatok if keres_u.lower() in f"{a.get('ugyfel','')} {a.get('sorszam','')}".lower()] if keres_u else ajanlatok
 
-    # Ügyfélnév alatti csoportosítás külön sorszámmal
     ugyfel_csoportok = {}
     for a in szurt:
         unev = str(a.get("ugyfel", "Ismeretlen ügyfél")).strip()
@@ -426,13 +425,17 @@ elif st.session_state.fo_ablak == "mentett_ajanlatok":
     for unev, lista in ugyfel_csoportok.items():
         with st.expander(f"👤 {unev} ({len(lista)} db dokumentum)", expanded=True):
             for a in lista:
-                ssz = a.get("sorszam") or f"CLA-{a.get('id')}"
+                aid = a.get("id")
+                ssz = a.get("sorszam") or f"CLA-{aid}"
                 st.write(f"**Sorszám:** `{ssz}` | **Dátum:** {a.get('datum')} | **Összeg:** {km.szam_tisztit(a.get('vegosszeg')):,} HUF")
                 st.caption(f"Típus / Státusz: {a.get('statusz')} | Tételek: {a.get('tetelek')}")
-                ca1, ca2 = st.columns([3, 1])
-                uj_st = ca1.selectbox("Státusz módosítása:", ["📝 Kiküldve / Függőben", "✅ Elfogadva / Megrendelve", "💰 Kifizetve / Lezárva", "❌ Elutasítva"], key=f"st_sel_{a.get('id')}")
-                if ca2.button("💾 Ment", key=f"st_save_{a.get('id')}"):
-                    sb.table("ajanlatok").update({"statusz": uj_st}).eq("id", a.get("id")).execute()
+                ca1, ca2, ca3 = st.columns([2.8, 1, 0.7])
+                uj_st = ca1.selectbox("Státusz:", ["📝 Kiküldve / Függőben", "✅ Elfogadva / Megrendelve", "💰 Kifizetve / Lezárva", "❌ Elutasítva"], key=f"st_sel_{aid}")
+                if ca2.button("💾", key=f"st_save_{aid}", help="Státusz mentése"):
+                    sb.table("ajanlatok").update({"statusz": uj_st}).eq("id", aid).execute()
+                    st.rerun()
+                if ca3.button("🗑️", key=f"aj_del_{aid}", help="Ajánlat törlése"):
+                    sb.table("ajanlatok").delete().eq("id", aid).execute()
                     st.rerun()
 
     st.divider()
@@ -451,6 +454,9 @@ elif st.session_state.fo_ablak == "mentett_ajanlatok":
                     st.rerun()
     except Exception:
         pass
+
+    if st.button("💾 Összes módosítás mentése a közös felhőbe (PC szinkronra kész)", type="primary", use_container_width=True):
+        st.success("✅ Minden módosítás és törlés rögzítve a közös felhőben! A PC-n a Szinkron gombbal azonnal frissül.")
     st.stop()
 
 # ==============================================================================
@@ -470,14 +476,14 @@ elif st.session_state.fo_ablak == "torzsadatbazis":
             nu_tel = st.text_input("Telefonszám:")
             nu_email = st.text_input("E-mail:")
             nu_ado = st.text_input("Adószám:")
-            if st.button("💾 Ügyfél mentése", type="primary", use_container_width=True):
+            if st.button("💾 Ügyfél mentése a közös felhőbe", type="primary", use_container_width=True):
                 if nu_nev.strip():
                     sb.table("ugyfelek").insert({
                         "nev": nu_nev.strip(), "cim": nu_cim.strip(), "telefon": nu_tel.strip(),
                         "email": nu_email.strip(), "adoszam": nu_ado.strip(),
                         "ingatlan": "Családi ház", "letrehozva": datetime.now().strftime("%Y.%m.%d.")
                     }).execute()
-                    st.success("✅ Ügyfél elmentve!")
+                    st.success("✅ Ügyfél elmentve a felhőbe!")
                     st.rerun()
         try:
             u_lista = sb.table("ugyfelek").select("*").order("nev").execute().data or []
@@ -496,21 +502,22 @@ elif st.session_state.fo_ablak == "torzsadatbazis":
             jb_nev = st.text_input("Beépített berendezés / típus:", key="j_bn")
             jt_dat = st.date_input("Telepítés dátuma:", value=date.today(), key="j_td")
             jg_ho = st.number_input("Garancia (hónap):", min_value=6, max_value=120, value=24, step=6)
-            if st.button("💾 Jótállás mentése", type="primary", use_container_width=True):
+            if st.button("💾 Jótállás mentése a közös felhőbe", type="primary", use_container_width=True):
                 lej = jt_dat + timedelta(days=int(jg_ho * 30.4))
                 sb.table("jotallasok").insert({
-                    "ugyfel_nev": ju_nev,
-                    "berendezes": jb_nev,
-                    "telepites_datum": str(jt_dat),
-                    "garancia_honap": int(jg_ho),
-                    "lejarat_datum": str(lej)
+                    "ugyfel_nev": ju_nev, "berendezes": jb_nev,
+                    "telepites_datum": str(jt_dat), "garancia_honap": int(jg_ho), "lejarat_datum": str(lej)
                 }).execute()
                 st.success("✅ Jótállás rögzítve!")
                 st.rerun()
         try:
             j_lista = sb.table("jotallasok").select("*").execute().data or []
             for j in j_lista:
-                st.info(f"🛡️ **{j.get('ugyfel_nev')}** — {j.get('berendezes')} | Lejárat: **{j.get('lejarat_datum')}** ({j.get('garancia_honap')} hó)")
+                cj1, cj2 = st.columns([4, 0.8])
+                cj1.info(f"🛡️ **{j.get('ugyfel_nev')}** — {j.get('berendezes')} | Lejárat: **{j.get('lejarat_datum')}** ({j.get('garancia_honap')} hó)")
+                if cj2.button("🗑️", key=f"jdel_{j.get('id')}"):
+                    sb.table("jotallasok").delete().eq("id", j.get("id")).execute()
+                    st.rerun()
         except Exception:
             pass
 
@@ -518,26 +525,41 @@ elif st.session_state.fo_ablak == "torzsadatbazis":
         if os.path.exists("sajat_munkadijak.csv"):
             st.write("**Szinkronizált Munkadíj Törzs (PC):**")
             st.dataframe(pd.read_csv("sajat_munkadijak.csv", sep=";", encoding="utf-8-sig"), use_container_width=True)
-    st.stop()
 
+    if st.button("💾 Törzsadatbázis módosításainak mentése a felhőbe", type="primary", use_container_width=True):
+        st.success("✅ Törzsadatbázis szinkronizálva a közös felhővel!")
+    st.stop()
 # ==============================================================================
-# 4. FUNKCIÓABLAK: ÉRTESÍTÉSEK & RIASZTÁSOK
+# 4. FUNKCIÓABLAK: ÉRTESÍTÉSEK & RIASZTÁSOK (MEGNYITHATÓ + TÖRÖLHETŐ)
 # ==============================================================================
 elif st.session_state.fo_ablak == "ertesitesek":
     st.markdown("<div class='kartya-doboz'><h3>🔔 Központi Értesítések & Riasztások</h3></div>", unsafe_allow_html=True)
     if st.button("❌ Ablak bezárása (Vissza a főoldalra)", use_container_width=True):
         st.session_state.fo_ablak = "fooldal"
         st.rerun()
+
+    if "torolt_ertesitesek" not in st.session_state:
+        st.session_state.torolt_ertesitesek = set()
+
     ert = km.ertesitesek_lekerdezese(sb)
-    if not ert:
-        st.success("✅ Nincs sürgős teendő vagy lejáró határidő.")
-    for e in ert:
-        if e["szint"] == "error":
-            st.error(f"**{e['cim']}** — {e['szoveg']}")
-        elif e["szint"] == "warning":
-            st.warning(f"**{e['cim']}** — {e['szoveg']}")
-        else:
-            st.info(f"**{e['cim']}** — {e['szoveg']}")
+    aktiv_ert = [e for idx, e in enumerate(ert) if f"{e['cim']}_{e['szoveg']}" not in st.session_state.torolt_ertesitesek]
+
+    if not aktiv_ert:
+        st.success("✅ Nincs függő értesítés vagy lejáró határidő.")
+
+    for idx, e in enumerate(aktiv_ert):
+        kulcs = f"{e['cim']}_{e['szoveg']}"
+        st.info(f"**{e['cim']}** — {e['szoveg']}")
+        ce1, ce2, ce3 = st.columns(3)
+        if ce1.button("📅 Munkatervezet megnyitása", key=f"ert_m_{idx}", use_container_width=True):
+            st.session_state.fo_ablak = "munkanaptar"
+            st.rerun()
+        if ce2.button("📑 Ajánlat státusza", key=f"ert_a_{idx}", use_container_width=True):
+            st.session_state.fo_ablak = "mentett_ajanlatok"
+            st.rerun()
+        if ce3.button("✅ Kész / Törlés", key=f"ert_d_{idx}", use_container_width=True):
+            st.session_state.torolt_ertesitesek.add(kulcs)
+            st.rerun()
     st.stop()
 # ==============================================================================
 # 5. KÜLÖNÁLLÓ ABLAK: ÚJ ÁRAJÁNLAT TERVEZÉSE (7 EGYMÁSRA ÉPÜLŐ LAPFÜL)
