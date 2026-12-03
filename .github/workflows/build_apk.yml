@@ -31,12 +31,17 @@ jobs:
 
           cat << 'EOF' > gradle_proj/app/src/main/java/hu/claquapipe/mobil/MainActivity.java
           package hu.claquapipe.mobil;
+          import android.Manifest;
           import android.app.Activity;
           import android.app.AlertDialog;
+          import android.content.Intent;
           import android.content.SharedPreferences;
+          import android.content.pm.PackageManager;
           import android.graphics.Color;
           import android.net.Uri;
           import android.os.Bundle;
+          import android.os.Environment;
+          import android.provider.MediaStore;
           import android.text.InputType;
           import android.view.View;
           import android.view.WindowManager;
@@ -45,15 +50,29 @@ jobs:
           import android.widget.FrameLayout;
           import android.widget.Toast;
           import android.widget.VideoView;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.content.ContextCompat;
+          import java.io.File;
+          import java.io.IOException;
+
           public class MainActivity extends Activity {
             private FrameLayout root;
             private WebView w;
             private VideoView vv;
+            private ValueCallback<Uri[]> filePathCallback;
+            private Uri cameraImageUri;
+            private static final int REQ_CAMERA_FILE = 1001;
 
             @Override
             protected void onCreate(Bundle savedInstanceState) {
               super.onCreate(savedInstanceState);
               getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
+
+              String[] perms = {Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO};
+              if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(this, perms, 100);
+              }
+
               root = new FrameLayout(this);
               root.setBackgroundColor(Color.parseColor("#0B2545"));
 
@@ -68,6 +87,7 @@ jobs:
               s.setDomStorageEnabled(true);
               s.setDatabaseEnabled(true);
               s.setAllowFileAccess(true);
+              s.setAllowContentAccess(true);
               s.setMediaPlaybackRequiresUserGesture(false);
               s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
               s.setUserAgentString("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36");
@@ -76,7 +96,28 @@ jobs:
               w.setWebChromeClient(new WebChromeClient() {
                 @Override
                 public void onPermissionRequest(PermissionRequest request) {
-                  request.grant(request.getResources());
+                  runOnUiThread(() -> request.grant(request.getResources()));
+                }
+
+                @Override
+                public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                  filePathCallback = callback;
+                  Intent takePictureIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                  try {
+                    File photoFile = File.createTempFile("cl_foto_", ".jpg", getExternalFilesDir(Environment.DIRECTORY_PICTURES));
+                    cameraImageUri = Uri.fromFile(photoFile);
+                    takePictureIntent.putExtra(MediaStore.EXTRA_OUTPUT, cameraImageUri);
+                  } catch (IOException ex) { }
+
+                  Intent contentSelectionIntent = new Intent(Intent.ACTION_GET_CONTENT);
+                  contentSelectionIntent.addCategory(Intent.CATEGORY_OPENABLE);
+                  contentSelectionIntent.setType("image/*");
+
+                  Intent chooserIntent = new Intent(Intent.ACTION_CHOOSER);
+                  chooserIntent.putExtra(Intent.EXTRA_INTENT, contentSelectionIntent);
+                  chooserIntent.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{takePictureIntent});
+                  startActivityForResult(chooserIntent, REQ_CAMERA_FILE);
+                  return true;
                 }
               });
 
@@ -90,7 +131,7 @@ jobs:
               if (!pinOk) {
                 EditText input = new EditText(this);
                 input.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
-                input.setHint("Add meg a PIN-kódot (első indítás)");
+                input.setHint("PIN-kód (első indítás)");
                 new AlertDialog.Builder(this)
                   .setTitle("CL-AquaPipe Privát Hozzáférés")
                   .setMessage("Telepítés utáni első indítás: add meg a PIN-kódot!")
@@ -111,15 +152,33 @@ jobs:
               }
             }
 
+            @Override
+            protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+              if (requestCode == REQ_CAMERA_FILE && filePathCallback != null) {
+                Uri[] results = null;
+                if (resultCode == Activity.RESULT_OK) {
+                  if (data != null && data.getData() != null) {
+                    results = new Uri[]{data.getData()};
+                  } else if (cameraImageUri != null) {
+                    results = new Uri[]{cameraImageUri};
+                  }
+                }
+                filePathCallback.onReceiveValue(results);
+                filePathCallback = null;
+              }
+            }
+
             private void inditIntroVideo() {
               int resId = getResources().getIdentifier("intro", "raw", getPackageName());
               if (resId != 0) {
                 vv = new VideoView(this);
                 FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                   FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
+                lp.gravity = android.view.Gravity.CENTER;
                 vv.setLayoutParams(lp);
                 root.addView(vv);
                 vv.setVideoURI(Uri.parse("android.resource://" + getPackageName() + "/" + resId));
+                vv.setOnPreparedListener(mp -> mp.setVideoScalingMode(android.media.MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING));
                 vv.setOnCompletionListener(mp -> vv.setVisibility(View.GONE));
                 vv.setOnErrorListener((mp, what, extra) -> { vv.setVisibility(View.GONE); return true; });
                 vv.start();
@@ -159,9 +218,12 @@ jobs:
               applicationId "hu.claquapipe.mobil"
               minSdk 24
               targetSdk 34
-              versionCode 3
-              versionName "3.0"
+              versionCode 4
+              versionName "4.0"
             }
+          }
+          dependencies {
+            implementation 'androidx.core:core:1.12.0'
           }
           EOF
 
