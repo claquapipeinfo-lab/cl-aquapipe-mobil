@@ -972,8 +972,9 @@ elif st.session_state.fo_ablak == "uj_ajanlat":
                     "statusz": f"📝 Kiküldve / Függőben ({dt_nev})", "tetelek": tetel_sz[:500]
                 }).execute()
             for fk in st.session_state.fotok:
-                fn_k = f"{re.sub(r'[^\\w\\-]', '_', u['nev'] or 'Ugyfel')}_{fk['idopont']}.jpg"
-                sb.storage.from_(km.BUCKET_NEV).upload(f"fotok/{fn_k}", fk["bytes"], {"content-type": "image/jpeg", "x-upsert": "true"})
+                if not fk.get("mentve"):
+                    fn_k = f"Ugyfel_{fk['idopont']}.jpg"
+                    sb.storage.from_(km.BUCKET_NEV).upload(f"fotok/{fn_k}", fk["bytes"], {"content-type": "image/jpeg", "x-upsert": "true"})
             sb.table("naptar").insert({
                 "datum": str(nf["kezdo_datum"]), "idosav": f"{nf['kezdo_ora']} -> {nf['veg_datum']} {nf['veg_ora']}",
                 "ugyfel": u["nev"].strip() or "Ügyfél", "helyszin": teljes_cim,
