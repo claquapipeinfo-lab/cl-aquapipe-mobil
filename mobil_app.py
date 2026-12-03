@@ -5,7 +5,6 @@ import re
 import base64
 import importlib
 from datetime import datetime
-import fitz
 import streamlit.components.v1 as components
 from supabase import create_client
 
@@ -16,43 +15,20 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-# --- 1. INDÍTÓ INTRO VIDEÓ / ÜDVÖZLŐKÉPERNYŐ ---
-if "mobil_intro_kesz" not in st.session_state:
-    st.session_state.mobil_intro_kesz = False
-
-if not st.session_state.mobil_intro_kesz:
-    st.markdown("<style>.block-container{padding-top:1rem;background:#0B2545;}</style>", unsafe_allow_html=True)
-    if os.path.exists("intro_fullhd.mp4"):
-        with open("intro_fullhd.mp4", "rb") as vf:
-            vb64 = base64.b64encode(vf.read()).decode()
-        st.markdown(f"""
-        <div style="text-align:center;background:#0B2545;padding:10px;border-radius:14px;">
-            <video autoplay muted playsinline style="width:100%;border-radius:12px;border:2px solid #D4AF37;">
-                <source src="data:video/mp4;base64,{vb64}" type="video/mp4">
-            </video>
-        </div>
-        """, unsafe_allow_html=True)
-    else:
-        st.markdown("""
-        <div style="background:linear-gradient(135deg,#0B2545,#163A66);padding:45px 20px;border-radius:16px;border:2px solid #D4AF37;text-align:center;color:white;margin-bottom:15px;">
-            <h2 style="color:#D4AF37;margin-bottom:8px;">🔧 CL-AquaPipe Rendszer</h2>
-            <p style="color:#CBD5E1;font-size:15px;">Víz-, Gáz- és Fűtéstechnika • Digitális Munkafolyamat</p>
-        </div>
-        """, unsafe_allow_html=True)
-    if st.button("▶️ Tovább a rendszerbe", type="primary", use_container_width=True):
-        st.session_state.mobil_intro_kesz = True
-        st.rerun()
-    st.stop()
-
-# --- 2. PRIVÁT PIN-KÓDOS BELÉPÉS ---
+# --- 1. AZONNAL INDULÓ PRIVÁT PIN-KÓDOS BELÉPÉS ---
 APP_PIN = "2026"
 if "belepve" not in st.session_state:
     st.session_state.belepve = False
 
 if not st.session_state.belepve:
-    st.markdown("<h3 style='text-align:center;color:#D4AF37;'>🔒 CL-AquaPipe Privát Hozzáférés</h3>", unsafe_allow_html=True)
+    st.markdown("""
+    <div style="background:linear-gradient(135deg,#0B2545,#163A66);padding:22px 16px;border-radius:14px;border:2px solid #D4AF37;text-align:center;color:white;margin-bottom:14px;">
+        <h2 style="color:#D4AF37;margin:0;">🔧 CL-AquaPipe Rendszer</h2>
+        <p style="color:#CBD5E1;font-size:13px;margin:6px 0 0 0;">Víz-, Gáz- és Fűtéstechnika • Privát Mobil Hozzáférés</p>
+    </div>
+    """, unsafe_allow_html=True)
     pin_in = st.text_input("Add meg a belépési PIN-kódot:", type="password")
-    if st.button("🔓 Belépés", type="primary", use_container_width=True):
+    if st.button("🔓 Belépés a rendszerbe", type="primary", use_container_width=True):
         if pin_in == APP_PIN:
             st.session_state.belepve = True
             st.rerun()
@@ -71,7 +47,7 @@ sb = get_sb()
 
 st.markdown("""
 <style>
-    .block-container { padding-top: 0.8rem; padding-bottom: 3rem; max-width: 720px; }
+    .block-container { padding-top: 0.7rem; padding-bottom: 3rem; max-width: 720px; }
     button[kind="primary"], button[kind="secondary"] {
         min-height: 48px !important;
         font-size: 16px !important;
@@ -96,7 +72,7 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-# --- 3. MINDEN OLDALON LÁTHATÓ, ZÖLD PIPÁS AZONNALI FRISSÍTÉS GOMB ---
+# --- MINDEN OLDALON LÁTHATÓ ZÖLD PIPÁS FRISSÍTÉS GOMB ---
 if st.button("🔄 Azonnali szinkronizálás & frissítés a felhőből", type="primary", use_container_width=True):
     st.session_state["mobil_szinkron_ok"] = f"✅ Felhő adatok sikeresen frissítve! ({datetime.now().strftime('%H:%M:%S')})"
     st.rerun()
@@ -121,6 +97,10 @@ menu = st.radio(
 
 if "m_ugyfel" not in st.session_state:
     st.session_state.m_ugyfel = {"nev": "", "cim": "", "tel": "", "email": ""}
+
+def szam_tisztit(ertek):
+    s = re.sub(r"[^\d]", "", str(ertek or "0"))
+    return int(s) if s else 0
 
 # 1. ÜGYFÉL ADATOK
 if menu == "👤 Ügyfél":
@@ -165,7 +145,7 @@ if menu == "👤 Ügyfél":
                 st.rerun()
             except Exception as e:
                 st.error(f"Felhő mentési hiba: {e}")
-# 2. HELYSZÍNI ÁRAJÁNLAT
+# 2. HELYSZÍNI ÁRAJÁNLAT + KÜLÖN MENTÉS A FELHŐBE
 elif menu == "🧮 Ajánlat":
     st.subheader(f"🧮 Helyszíni Árajánlat ({st.session_state.m_ugyfel['nev'] or 'Ügyfél'})")
     if os.path.exists(MUNKA_FAJL):
@@ -174,7 +154,7 @@ elif menu == "🧮 Ajánlat":
         sz_m = df_m if kat == "Összes" else df_m[df_m["Kategoria"] == kat]
         tetel_nev = st.selectbox("Szolgáltatás:", sz_m["Megnevezes"].tolist())
         sor = sz_m[sz_m["Megnevezes"] == tetel_nev].iloc[0]
-        tol, ig, egys = int(sor["Tol"]), int(sor["Ig"]), str(sor["Egyseg"])
+        tol, ig, egys = szam_tisztit(sor["Tol"]), szam_tisztit(sor["Ig"]), str(sor["Egyseg"])
         if ig > tol:
             ar = st.slider(f"Egységár ({tol:,} – {ig:,} HUF / {egys}):", tol, ig, tol, step=500)
         else:
@@ -198,15 +178,17 @@ elif menu == "🧮 Ajánlat":
             keres = st.text_input("Anyag keresése (pl. könyök, cső, bojler):")
             sz_a = df_a[df_a[nev_col].astype(str).str.lower().str.contains(keres.lower(), na=False)] if keres else df_a.head(50)
             if not sz_a.empty:
-                a_op = {f"{r[nev_col]} — {int(float(r[ar_col])):,} HUF": r for _, r in sz_a.head(80).iterrows()}
+                a_op = {}
+                for _, r in sz_a.head(80).iterrows():
+                    val_ar = szam_tisztit(r[ar_col])
+                    a_op[f"{r[nev_col]} — {val_ar:,} HUF"] = (str(r[nev_col]), val_ar)
                 val_a = st.selectbox("Termék:", list(a_op.keys()))
                 a_menny = st.number_input("Anyag mennyiség:", min_value=1, value=1)
                 if st.button("➕ Anyag kosárba", use_container_width=True):
-                    ra = a_op[val_a]
-                    egys_a = int(float(ra[ar_col]))
+                    any_nev, egys_a = a_op[val_a]
                     st.session_state.m_kosar.append({
                         "Típus": "Anyag",
-                        "Megnevezés": str(ra[nev_col]),
+                        "Megnevezés": any_nev,
                         "Mennyiség": a_menny,
                         "Egységár (Bruttó)": egys_a,
                         "Összesen (Bruttó)": egys_a * a_menny
@@ -223,6 +205,22 @@ elif menu == "🧮 Ajánlat":
             if c2.button("🗑️", key=f"mdel_{i}"):
                 st.session_state.m_kosar.pop(i)
                 st.rerun()
+
+        if st.button("☁️ Árajánlat mentése a közös felhőbe (PC-n azonnal látszik)", type="primary", use_container_width=True):
+            try:
+                tetel_szoveg = "; ".join([f"{x['Megnevezés']} ({x['Mennyiség']} db)" for x in st.session_state.m_kosar])
+                sb.table("ajanlatok").insert({
+                    "datum": datetime.now().strftime("%Y.%m.%d."),
+                    "ugyfel": st.session_state.m_ugyfel["nev"] or "Helyszíni ügyfél",
+                    "cim": st.session_state.m_ugyfel["cim"],
+                    "vegosszeg": f"{veg:,} Ft".replace(",", " "),
+                    "statusz": "Elküldve (Mobil)",
+                    "tetelek": tetel_szoveg[:500]
+                }).execute()
+                st.session_state["mobil_szinkron_ok"] = "✅ Árajánlat elmentve a közös felhőbe (PC-n is látszik)!"
+                st.rerun()
+            except Exception as e:
+                st.error(f"Árajánlat mentési hiba: {e}")
 
 # 3. DOKUMENTUMOK
 elif menu == "📑 Dokumentum":
@@ -297,10 +295,14 @@ elif menu == "📑 Dokumentum":
 
         st.download_button("📥 PDF Letöltése / Megosztása telefonon", data=pdf_b, file_name=fnev, mime="application/pdf", use_container_width=True)
 
-        doc_v = fitz.open(stream=pdf_b.getvalue(), filetype="pdf")
-        for pi in range(len(doc_v)):
-            st.image(doc_v.load_page(pi).get_pixmap(dpi=200).tobytes("png"), use_container_width=True)
-        doc_v.close()
+        try:
+            import fitz
+            doc_v = fitz.open(stream=pdf_b.getvalue(), filetype="pdf")
+            for pi in range(len(doc_v)):
+                st.image(doc_v.load_page(pi).get_pixmap(dpi=200).tobytes("png"), use_container_width=True)
+            doc_v.close()
+        except Exception:
+            pass
 
 # 4. ÉRINTŐKÉPERNYŐS ALÁÍRÁS
 elif menu == "✍️ Aláírás":
@@ -394,4 +396,3 @@ elif menu == "📅 Naptár":
             st.info(f"📅 **{r.get('datum')}** ({r.get('idosav')}) — **{r.get('ugyfel')}** | {r.get('helyszin')} (*{r.get('feladat')}*)")
     except Exception:
         pass
-
