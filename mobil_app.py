@@ -16,7 +16,35 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-# --- PRIVÁT PIN-KÓDOS VÉDELEM ---
+# --- 1. INDÍTÓ INTRO VIDEÓ / ÜDVÖZLŐKÉPERNYŐ ---
+if "mobil_intro_kesz" not in st.session_state:
+    st.session_state.mobil_intro_kesz = False
+
+if not st.session_state.mobil_intro_kesz:
+    st.markdown("<style>.block-container{padding-top:1rem;background:#0B2545;}</style>", unsafe_allow_html=True)
+    if os.path.exists("intro_fullhd.mp4"):
+        with open("intro_fullhd.mp4", "rb") as vf:
+            vb64 = base64.b64encode(vf.read()).decode()
+        st.markdown(f"""
+        <div style="text-align:center;background:#0B2545;padding:10px;border-radius:14px;">
+            <video autoplay muted playsinline style="width:100%;border-radius:12px;border:2px solid #D4AF37;">
+                <source src="data:video/mp4;base64,{vb64}" type="video/mp4">
+            </video>
+        </div>
+        """, unsafe_allow_html=True)
+    else:
+        st.markdown("""
+        <div style="background:linear-gradient(135deg,#0B2545,#163A66);padding:45px 20px;border-radius:16px;border:2px solid #D4AF37;text-align:center;color:white;margin-bottom:15px;">
+            <h2 style="color:#D4AF37;margin-bottom:8px;">🔧 CL-AquaPipe Rendszer</h2>
+            <p style="color:#CBD5E1;font-size:15px;">Víz-, Gáz- és Fűtéstechnika • Digitális Munkafolyamat</p>
+        </div>
+        """, unsafe_allow_html=True)
+    if st.button("▶️ Tovább a rendszerbe", type="primary", use_container_width=True):
+        st.session_state.mobil_intro_kesz = True
+        st.rerun()
+    st.stop()
+
+# --- 2. PRIVÁT PIN-KÓDOS BELÉPÉS ---
 APP_PIN = "2026"
 if "belepve" not in st.session_state:
     st.session_state.belepve = False
@@ -36,7 +64,6 @@ SUPABASE_URL = "https://" + "wveiouzslaqeihyhkcaw.supabase.co"
 SUPABASE_KEY = "sb_publishable_yjYJuPNcPYrH2_bYJpheOg_71U67WKZ"
 BUCKET_NEV = "cl-aquapipe-fajlok"
 
-@st.cache_resource
 def get_sb():
     return create_client(SUPABASE_URL, SUPABASE_KEY)
 
@@ -44,7 +71,7 @@ sb = get_sb()
 
 st.markdown("""
 <style>
-    .block-container { padding-top: 1rem; padding-bottom: 3rem; max-width: 720px; }
+    .block-container { padding-top: 0.8rem; padding-bottom: 3rem; max-width: 720px; }
     button[kind="primary"], button[kind="secondary"] {
         min-height: 48px !important;
         font-size: 16px !important;
@@ -53,34 +80,37 @@ st.markdown("""
     input, select, textarea { font-size: 16px !important; }
     .mobil-fejlec {
         background: linear-gradient(135deg, #0B2545 0%, #163A66 100%);
-        padding: 14px 16px;
+        padding: 12px 14px;
         border-radius: 12px;
         border-bottom: 3px solid #D4AF37;
         color: white;
-        margin-bottom: 14px;
+        margin-bottom: 10px;
         text-align: center;
     }
-    .mobil-fejlec h3 { margin: 0; color: #D4AF37; font-size: 20px; }
-    .mobil-fejlec p { margin: 4px 0 0 0; font-size: 12px; color: #CBD5E1; }
+    .mobil-fejlec h3 { margin: 0; color: #D4AF37; font-size: 19px; }
+    .mobil-fejlec p { margin: 3px 0 0 0; font-size: 12px; color: #CBD5E1; }
 </style>
 <div class="mobil-fejlec">
     <h3>🔧 CL-AquaPipe Mobil & Tablet</h3>
-    <p>Privát Felhő Adatbázis • Helyszíni Ajánlat • Jegyzőkönyvek • Aláírás</p>
+    <p>Élő Felhő Szinkron • Helyszíni Ajánlat • Jegyzőkönyvek • Aláírás</p>
 </div>
 """, unsafe_allow_html=True)
 
+# --- 3. MINDEN OLDALON LÁTHATÓ, ZÖLD PIPÁS AZONNALI FRISSÍTÉS GOMB ---
+if st.button("🔄 Azonnali szinkronizálás & frissítés a felhőből", type="primary", use_container_width=True):
+    st.session_state["mobil_szinkron_ok"] = f"✅ Felhő adatok sikeresen frissítve! ({datetime.now().strftime('%H:%M:%S')})"
+    st.rerun()
+
+if "mobil_szinkron_ok" in st.session_state:
+    st.success(st.session_state.pop("mobil_szinkron_ok"))
+
 MUNKA_FAJL = "sajat_munkadijak.csv"
 ANYAG_FAJL = "anyaglista.csv"
-PDF_MAPPA = "PDF_Ajanlatok"
-FOTO_MAPPA = "helyszini_fotok"
-os.makedirs(PDF_MAPPA, exist_ok=True)
-os.makedirs(FOTO_MAPPA, exist_ok=True)
+os.makedirs("PDF_Ajanlatok", exist_ok=True)
+os.makedirs("helyszini_fotok", exist_ok=True)
 
 if "m_kosar" not in st.session_state:
     st.session_state.m_kosar = []
-if st.button("🔄 Azonnali frissítés a közös felhőből", use_container_width=True):
-    st.cache_resource.clear()
-    st.rerun()
 
 menu = st.radio(
     "Menü:",
@@ -92,12 +122,13 @@ menu = st.radio(
 if "m_ugyfel" not in st.session_state:
     st.session_state.m_ugyfel = {"nev": "", "cim": "", "tel": "", "email": ""}
 
-# 1. ÜGYFÉL ADATOK (KÖZVETLENÜL A KÖZÖS SUPABASE FELHŐBŐL)
+# 1. ÜGYFÉL ADATOK
 if menu == "👤 Ügyfél":
-    st.subheader("👤 Ügyféltörzs (Élő Felhő Szinkron)")
+    st.subheader("👤 Ügyféltörzs (Élő Felhő)")
     try:
         felho_u = sb.table("ugyfelek").select("*").order("nev").execute().data or []
-    except Exception:
+    except Exception as e:
+        st.error(f"Lekérdezési hiba: {e}")
         felho_u = []
 
     if felho_u:
@@ -130,11 +161,11 @@ if menu == "👤 Ügyfél":
                     "megjegyzes": "Mobilról rögzítve",
                     "letrehozva": datetime.now().strftime("%Y.%m.%d.")
                 }).execute()
-                st.success("✅ Ügyfél elmentve a közös felhő-adatbázisba!")
+                st.session_state["mobil_szinkron_ok"] = f"✅ '{u_nev.strip()}' elmentve a közös felhőbe!"
+                st.rerun()
             except Exception as e:
                 st.error(f"Felhő mentési hiba: {e}")
-
-# 2. HELYSZÍNI ÁRAJÁNLAT & CSÚSZKÁS ÁRAZÓ
+# 2. HELYSZÍNI ÁRAJÁNLAT
 elif menu == "🧮 Ajánlat":
     st.subheader(f"🧮 Helyszíni Árajánlat ({st.session_state.m_ugyfel['nev'] or 'Ügyfél'})")
     if os.path.exists(MUNKA_FAJL):
@@ -157,7 +188,7 @@ elif menu == "🧮 Ajánlat":
                 "Egységár (Bruttó)": ar,
                 "Összesen (Bruttó)": ar * menny
             })
-            st.success("Hozzáadva!")
+            st.success("✅ Hozzáadva!")
 
     with st.expander("📦 Anyag hozzáadása a készletből"):
         if os.path.exists(ANYAG_FAJL):
@@ -180,7 +211,7 @@ elif menu == "🧮 Ajánlat":
                         "Egységár (Bruttó)": egys_a,
                         "Összesen (Bruttó)": egys_a * a_menny
                     })
-                    st.success("Anyag hozzáadva!")
+                    st.success("✅ Anyag hozzáadva!")
 
     if st.session_state.m_kosar:
         st.divider()
@@ -193,7 +224,7 @@ elif menu == "🧮 Ajánlat":
                 st.session_state.m_kosar.pop(i)
                 st.rerun()
 
-# 3. DOKUMENTUMOK GENERÁLÁSA ÉS FELTÖLTÉSE A KÖZÖS ONLINE TÁRHELYRE
+# 3. DOKUMENTUMOK
 elif menu == "📑 Dokumentum":
     st.subheader("📑 Hivatalos Dokumentumok")
     if os.path.exists("dokumentumok.py"):
@@ -259,7 +290,8 @@ elif menu == "📑 Dokumentum":
                     "statusz": rn,
                     "tetelek": leir[:500]
                 }).execute()
-                st.success(f"✅ '{fnev}' feltöltve a közös tárhelyre (a PC-n is azonnal elérhető)!")
+                st.session_state["mobil_szinkron_ok"] = f"✅ '{fnev}' feltöltve a közös tárhelyre!"
+                st.rerun()
             except Exception as e:
                 st.error(f"Feltöltési hiba: {e}")
 
@@ -270,7 +302,7 @@ elif menu == "📑 Dokumentum":
             st.image(doc_v.load_page(pi).get_pixmap(dpi=200).tobytes("png"), use_container_width=True)
         doc_v.close()
 
-# 4. ÉRINTŐKÉPERNYŐS DIGITÁLIS ALÁÍRÁS
+# 4. ÉRINTŐKÉPERNYŐS ALÁÍRÁS
 elif menu == "✍️ Aláírás":
     st.subheader("✍️ Érintőképernyős Helyszíni Aláírás")
     st.info("Add át a telefont vagy tabletet az ügyfélnek, hogy az ujjával aláírja a képernyőt!")
@@ -317,7 +349,7 @@ elif menu == "✍️ Aláírás":
             os.remove("ugyfel_alairas_akt.png")
             st.rerun()
 
-# 5. TELEFONOS KAMERA FOTÓZÁS ÉS AZONNALI FELHŐ FELTÖLTÉS
+# 5. TELEFONOS KAMERA
 elif menu == "📸 Kamera":
     st.subheader("📸 Helyszíni Fotózás Kamerával")
     f_kat = st.selectbox("Kategória:", ["1. Előtte / Feltárt hiba", "2. Nyomvonal / Falhorony", "3. Nyomáspróba mérés", "4. Kész állapot / Átadás"])
@@ -329,7 +361,8 @@ elif menu == "📸 Kamera":
             fnev_k = f"{unev}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.jpg"
             try:
                 sb.storage.from_(BUCKET_NEV).upload(f"fotok/{fnev_k}", kamera_kep.getvalue(), {"content-type": "image/jpeg", "x-upsert": "true"})
-                st.success(f"✅ Fotó feltöltve a közös tárhelyre ({fnev_k})!")
+                st.session_state["mobil_szinkron_ok"] = f"✅ Fotó feltöltve a közös tárhelyre ({fnev_k})!"
+                st.rerun()
             except Exception as e:
                 st.error(f"Feltöltési hiba: {e}")
 
@@ -340,17 +373,20 @@ elif menu == "📅 Naptár":
     n_ido = st.text_input("Idősáv:", value="08:00 – 12:00")
     n_fel = st.text_input("Feladat:", placeholder="Pl. Bojler csere")
     if st.button("➕ Időpont rögzítése a közös naptárba", type="primary", use_container_width=True):
-        sb.table("naptar").insert({
-            "datum": str(n_dat),
-            "idosav": n_ido,
-            "ugyfel": st.session_state.m_ugyfel["nev"] or "Ügyfél",
-            "helyszin": st.session_state.m_ugyfel["cim"],
-            "feladat": n_fel,
-            "tipus": "Tervezett szerelés",
-            "statusz": "Ütemezve"
-        }).execute()
-        st.success("✅ Rögzítve a közös naptárba!")
-        st.rerun()
+        try:
+            sb.table("naptar").insert({
+                "datum": str(n_dat),
+                "idosav": n_ido,
+                "ugyfel": st.session_state.m_ugyfel["nev"] or "Ügyfél",
+                "helyszin": st.session_state.m_ugyfel["cim"],
+                "feladat": n_fel,
+                "tipus": "Tervezett szerelés",
+                "statusz": "Ütemezve"
+            }).execute()
+            st.session_state["mobil_szinkron_ok"] = "✅ Időpont rögzítve a közös naptárba!"
+            st.rerun()
+        except Exception as e:
+            st.error(f"Naptár mentési hiba: {e}")
 
     try:
         nap_lista = sb.table("naptar").select("*").order("datum").execute().data or []
@@ -358,3 +394,4 @@ elif menu == "📅 Naptár":
             st.info(f"📅 **{r.get('datum')}** ({r.get('idosav')}) — **{r.get('ugyfel')}** | {r.get('helyszin')} (*{r.get('feladat')}*)")
     except Exception:
         pass
+
