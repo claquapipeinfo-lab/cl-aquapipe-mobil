@@ -584,7 +584,6 @@ elif st.session_state.fo_ablak == "uj_ajanlat":
         if st.session_state.kosar:
             tk = km.terc_kalkulacio(st.session_state.kosar)
             km1, km2, km3 = st.columns(3)
-                        km1, km2, km3 = st.columns(3)
             km1.metric("Végösszeg", f"{tk['vegosszeg']:,} Ft".replace(",", " "))
             km2.metric("TERC Normaidő", f"{tk['norma_ora']} óra")
             km3.metric("Rezsióradíj", f"{tk['rezsi_oradij']:,} Ft/ó".replace(",", " "))
