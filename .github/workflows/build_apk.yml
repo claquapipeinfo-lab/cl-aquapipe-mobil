@@ -123,7 +123,7 @@ jobs:
 
               root.addView(w);
               setContentView(root);
-              w.loadUrl("https://streamlit.app");
+              w.loadUrl("https://" + "cl-aquapipe.streamlit.app");
 
               SharedPreferences prefs = getSharedPreferences("cl_aquapipe_prefs", MODE_PRIVATE);
               boolean pinOk = prefs.getBoolean("pin_hitelesitve", false);
@@ -171,16 +171,22 @@ jobs:
             private void inditIntroVideo() {
               int resId = getResources().getIdentifier("intro", "raw", getPackageName());
               if (resId != 0) {
+                android.widget.RelativeLayout rl = new android.widget.RelativeLayout(this);
+                rl.setBackgroundColor(Color.BLACK);
                 vv = new VideoView(this);
-                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                  FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
-                lp.gravity = android.view.Gravity.CENTER;
+                android.widget.RelativeLayout.LayoutParams lp = new android.widget.RelativeLayout.LayoutParams(
+                  android.widget.RelativeLayout.LayoutParams.MATCH_PARENT,
+                  android.widget.RelativeLayout.LayoutParams.MATCH_PARENT);
+                lp.addRule(android.widget.RelativeLayout.ALIGN_PARENT_TOP);
+                lp.addRule(android.widget.RelativeLayout.ALIGN_PARENT_BOTTOM);
+                lp.addRule(android.widget.RelativeLayout.ALIGN_PARENT_LEFT);
+                lp.addRule(android.widget.RelativeLayout.ALIGN_PARENT_RIGHT);
                 vv.setLayoutParams(lp);
-                root.addView(vv);
+                rl.addView(vv);
+                root.addView(rl);
                 vv.setVideoURI(Uri.parse("android.resource://" + getPackageName() + "/" + resId));
-                vv.setOnPreparedListener(mp -> mp.setVideoScalingMode(android.media.MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING));
-                vv.setOnCompletionListener(mp -> vv.setVisibility(View.GONE));
-                vv.setOnErrorListener((mp, what, extra) -> { vv.setVisibility(View.GONE); return true; });
+                vv.setOnCompletionListener(mp -> rl.setVisibility(View.GONE));
+                vv.setOnErrorListener((mp, what, extra) -> { rl.setVisibility(View.GONE); return true; });
                 vv.start();
               }
             }
