@@ -26,35 +26,40 @@ jobs:
 
           echo "PG1hbmlmZXN0IHhtbG5zOmFuZHJvaWQ9Imh0dHA6Ly9zY2hlbWFzLmFuZHJvaWQuY29tL2Fway9yZXMvYW5kcm9pZCI+PHVzZXMtcGVybWlzc2lvbiBhbmRyb2lkOm5hbWU9ImFuZHJvaWQucGVybWlzc2lvbi5JTlRFUk5FVCIvPjx1c2VzLXBlcm1pc3Npb24gYW5kcm9pZDpuYW1lPSJhbmRyb2lkLnBlcm1pc3Npb24uQ0FNRVJBIi8+PGFwcGxpY2F0aW9uIGFuZHJvaWQ6bGFiZWw9IkNMLUFxdWFQaXBlIiBhbmRyb2lkOmljb249IkBkcmF3YWJsZS9pY29uIiBhbmRyb2lkOnVzZXNDbGVhcnRleHRUcmFmZmljPSJ0cnVlIiBhbmRyb2lkOnRoZW1lPSJAYW5kcm9pZDpzdHlsZS9UaGVtZS5Ob1RpdGxlQmFyIj48YWN0aXZpdHkgYW5kcm9pZDpuYW1lPSJodS5jbGFxdWFwaXBlLm1vYmlsLk1haW5BY3Rpdml0eSIgYW5kcm9pZDpleHBvcnRlZD0idHJ1ZSIgYW5kcm9pZDpjb25maWdDaGFuZ2VzPSJvcmllbnRhdGlvbnxzY3JlZW5TaXplIj48aW50ZW50LWZpbHRlcj48YWN0aW9uIGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5pbnRlbnQuYWN0aW9uLk1BSU4iLz48Y2F0ZWdvcnkgYW5kcm9pZDpuYW1lPSJhbmRyb2lkLmludGVudC5jYXRlZ29yeS5MQVVOQ0hFUiIvPjwvaW50ZW50LWZpbHRlcj48L2FjdGl2aXR5PjwvYXBwbGljYXRpb24+PC9tYW5pZmVzdD4=" | base64 -d > gradle_proj/app/src/main/AndroidManifest.xml
 
+          mkdir -p gradle_proj/app/src/main/res/raw
+          if [ -f intro_fullhd.mp4 ]; then cp intro_fullhd.mp4 gradle_proj/app/src/main/res/raw/intro.mp4; fi
+
           cat << 'EOF' > gradle_proj/app/src/main/java/hu/claquapipe/mobil/MainActivity.java
           package hu.claquapipe.mobil;
           import android.app.Activity;
+          import android.app.AlertDialog;
+          import android.content.SharedPreferences;
           import android.graphics.Color;
+          import android.net.Uri;
           import android.os.Bundle;
-          import android.view.Gravity;
+          import android.text.InputType;
+          import android.view.View;
+          import android.view.WindowManager;
           import android.webkit.*;
+          import android.widget.EditText;
           import android.widget.FrameLayout;
-          import android.widget.TextView;
+          import android.widget.Toast;
+          import android.widget.VideoView;
           public class MainActivity extends Activity {
+            private FrameLayout root;
+            private WebView w;
+            private VideoView vv;
+
             @Override
             protected void onCreate(Bundle savedInstanceState) {
               super.onCreate(savedInstanceState);
-              FrameLayout root = new FrameLayout(this);
+              getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
+              root = new FrameLayout(this);
               root.setBackgroundColor(Color.parseColor("#0B2545"));
 
-              TextView tv = new TextView(this);
-              tv.setText("CL-AquaPipe Rendszer\nCsatlakozás a privát felhőhöz...");
-              tv.setTextColor(Color.parseColor("#D4AF37"));
-              tv.setTextSize(18f);
-              tv.setGravity(Gravity.CENTER);
-              root.addView(tv);
-
-              WebView w = new WebView(this);
+              w = new WebView(this);
               w.setBackgroundColor(Color.parseColor("#0B2545"));
-              w.clearCache(true);
               CookieManager cm = CookieManager.getInstance();
-              cm.removeAllCookies(null);
-              cm.flush();
               cm.setAcceptCookie(true);
               cm.setAcceptThirdPartyCookies(w, true);
 
@@ -63,15 +68,11 @@ jobs:
               s.setDomStorageEnabled(true);
               s.setDatabaseEnabled(true);
               s.setAllowFileAccess(true);
+              s.setMediaPlaybackRequiresUserGesture(false);
               s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
               s.setUserAgentString("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36");
 
-              w.setWebViewClient(new WebViewClient() {
-                @Override
-                public void onPageFinished(WebView view, String url) {
-                  tv.setVisibility(android.view.View.GONE);
-                }
-              });
+              w.setWebViewClient(new WebViewClient());
               w.setWebChromeClient(new WebChromeClient() {
                 @Override
                 public void onPermissionRequest(PermissionRequest request) {
@@ -82,6 +83,47 @@ jobs:
               root.addView(w);
               setContentView(root);
               w.loadUrl("https://streamlit.app");
+
+              SharedPreferences prefs = getSharedPreferences("cl_aquapipe_prefs", MODE_PRIVATE);
+              boolean pinOk = prefs.getBoolean("pin_hitelesitve", false);
+
+              if (!pinOk) {
+                EditText input = new EditText(this);
+                input.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+                input.setHint("Add meg a PIN-kódot (első indítás)");
+                new AlertDialog.Builder(this)
+                  .setTitle("CL-AquaPipe Privát Hozzáférés")
+                  .setMessage("Telepítés utáni első indítás: add meg a PIN-kódot!")
+                  .setView(input)
+                  .setCancelable(false)
+                  .setPositiveButton("Belépés", (d, which) -> {
+                    if ("2026".equals(input.getText().toString().trim())) {
+                      prefs.edit().putBoolean("pin_hitelesitve", true).apply();
+                      inditIntroVideo();
+                    } else {
+                      Toast.makeText(this, "Hibás PIN-kód!", Toast.LENGTH_LONG).show();
+                      recreate();
+                    }
+                  })
+                  .show();
+              } else {
+                inditIntroVideo();
+              }
+            }
+
+            private void inditIntroVideo() {
+              int resId = getResources().getIdentifier("intro", "raw", getPackageName());
+              if (resId != 0) {
+                vv = new VideoView(this);
+                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                  FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
+                vv.setLayoutParams(lp);
+                root.addView(vv);
+                vv.setVideoURI(Uri.parse("android.resource://" + getPackageName() + "/" + resId));
+                vv.setOnCompletionListener(mp -> vv.setVisibility(View.GONE));
+                vv.setOnErrorListener((mp, what, extra) -> { vv.setVisibility(View.GONE); return true; });
+                vv.start();
+              }
             }
           }
           EOF
