@@ -764,33 +764,61 @@ elif st.session_state.fo_ablak == "uj_ajanlat":
         if b2.button("➡️ TOVÁBB", disabled=(2 not in st.session_state.mentett_fazisok), use_container_width=True):
             st.session_state.tervezet_fazis = 3
             st.rerun()
-    # --- 4. KAMERA & FOTÓDOKUMENTÁCIÓ ---
+    # --- 4. KORLÁTLAN KAMERA & FOTÓDOKUMENTÁCIÓ (Átnevezés + Külön Mentés + Törlés) ---
     elif st.session_state.tervezet_fazis == 3:
-        kam = st.camera_input("📸 Készíts helyszíni fotót a kamerával:")
+        import unicodedata
+        def biztonsagos_nev(szoveg):
+            norm = unicodedata.normalize("NFKD", str(szoveg or "foto")).encode("ASCII", "ignore").decode("ASCII")
+            tiszta = re.sub(r"[^A-Za-z0-9_-]", "_", norm).strip("_")
+            return tiszta or "CL_Foto"
+
+        if "kam_szamlalo" not in st.session_state:
+            st.session_state.kam_szamlalo = 0
+
+        kam = st.camera_input("📸 Készíts helyszíni fotót (akár végtelen darabot egymás után):", key=f"kam_in_{st.session_state.kam_szamlalo}")
         if kam:
             st.session_state.fotok.append({
-                "nev": f"Helyszíni fotó #{len(st.session_state.fotok)+1}",
+                "nev": f"Helyszini_foto_{len(st.session_state.fotok)+1}",
                 "bytes": kam.getvalue(),
-                "idopont": datetime.now().strftime("%Y%m%d_%H%M%S")
+                "idopont": datetime.now().strftime("%Y%m%d_%H%M%S"),
+                "mentve": False
             })
-            st.success("✅ Fotó azonnal rögzítve az oldalra!")
+            st.session_state.kam_szamlalo += 1
+            st.rerun()
 
-        for idx, fk in enumerate(st.session_state.fotok):
-            cf1, cf2, cf3 = st.columns([0.9, 3.1, 0.7])
-            cf1.image(fk["bytes"], width=65)
-            fk["nev"] = cf2.text_input("Fotó neve:", value=fk["nev"], key=f"fn_{idx}")
-            if cf3.button("🗑️", key=f"fd_{idx}"):
-                st.session_state.fotok.pop(idx)
-                st.rerun()
+        if st.session_state.fotok:
+            st.write(f"**Rögzített fotók száma: {len(st.session_state.fotok)} db**")
+            for idx, fk in enumerate(list(st.session_state.fotok)):
+                cf1, cf2, cf3, cf4 = st.columns([0.9, 2.6, 0.8, 0.7])
+                cf1.image(fk["bytes"], width=65)
+                fk["nev"] = cf2.text_input("Fotó neve:", value=fk["nev"], key=f"fn_{idx}_{fk['idopont']}")
+                ment_jel = "✅" if fk.get("mentve") else "☁️"
+                if cf3.button(ment_jel, key=f"fment_{idx}_{fk['idopont']}", help="Fotó külön mentése a felhőbe"):
+                    u_alap = biztonsagos_nev(st.session_state.ugyfel.get("nev") or "Ugyfel")
+                    f_alap = biztonsagos_nev(fk["nev"])
+                    fn_k = f"{u_alap}_{f_alap}_{fk['idopont']}.jpg"
+                    sb.storage.from_(km.BUCKET_NEV).upload(f"fotok/{fn_k}", fk["bytes"], {"content-type": "image/jpeg", "x-upsert": "true"})
+                    st.session_state.fotok[idx]["mentve"] = True
+                    st.success(f"✅ Elmentve: {fn_k}")
+                    st.rerun()
+                if cf4.button("🗑️", key=f"fd_{idx}_{fk['idopont']}", help="Fotó törlése"):
+                    st.session_state.fotok.pop(idx)
+                    st.rerun()
 
         b1, b2 = st.columns(2)
         if b1.button("💾 MÓDOSÍTÁSOK MENTÉSE", type="primary", use_container_width=True):
+            u_alap = biztonsagos_nev(st.session_state.ugyfel.get("nev") or "Ugyfel")
+            for idx, fk in enumerate(st.session_state.fotok):
+                if not fk.get("mentve"):
+                    f_alap = biztonsagos_nev(fk["nev"])
+                    fn_k = f"{u_alap}_{f_alap}_{fk['idopont']}.jpg"
+                    sb.storage.from_(km.BUCKET_NEV).upload(f"fotok/{fn_k}", fk["bytes"], {"content-type": "image/jpeg", "x-upsert": "true"})
+                    st.session_state.fotok[idx]["mentve"] = True
             st.session_state.mentett_fazisok.add(3)
-            st.success("✅ Fotódokumentáció mentve!")
+            st.success("✅ Összes fotó elmentve és rögzítve!")
         if b2.button("➡️ TOVÁBB", disabled=(3 not in st.session_state.mentett_fazisok), use_container_width=True):
             st.session_state.tervezet_fazis = 4
             st.rerun()
-
     # --- 5. IDŐPONTFOGLALÁS (KAPCSOLÓDIK A MUNKANAPTÁRHOZ) ---
     elif st.session_state.tervezet_fazis == 4:
         nf = st.session_state.naptar_foglalas
