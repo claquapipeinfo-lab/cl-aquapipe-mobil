@@ -384,7 +384,46 @@ elif st.session_state.fo_ablak == "torzsadatbazis":
             if st.button("💾 Jótállás mentése", type="primary", use_container_width=True):
                 lej = jt_dat + timedelta(days=int(jg_ho * 30.4))
                 sb.table("jotallasok").insert({
-                    "ugyfel_nev": ju_nev, "berendezes": jb_nev,
+                    "ugyfel_nev": ju_nev,
+                    "berendezes": jb_nev,
+                    "telepites_datum": str(jt_dat),
+                    "garancia_honap": int(jg_ho),
+                    "lejarat_datum": str(lej)
+                }).execute()
+                st.success("✅ Jótállás rögzítve!")
+                st.rerun()
+        try:
+            j_lista = sb.table("jotallasok").select("*").execute().data or []
+            for j in j_lista:
+                st.info(f"🛡️ **{j.get('ugyfel_nev')}** — {j.get('berendezes')} | Lejárat: **{j.get('lejarat_datum')}** ({j.get('garancia_honap')} hó)")
+        except Exception:
+            pass
+
+    with t3:
+        if os.path.exists("sajat_munkadijak.csv"):
+            st.write("**Szinkronizált Munkadíj Törzs (PC):**")
+            st.dataframe(pd.read_csv("sajat_munkadijak.csv", sep=";", encoding="utf-8-sig"), use_container_width=True)
+    st.stop()
+
+# ==============================================================================
+# 4. FUNKCIÓABLAK: ÉRTESÍTÉSEK & RIASZTÁSOK
+# ==============================================================================
+elif st.session_state.fo_ablak == "ertesitesek":
+    st.markdown("<div class='kartya-doboz'><h3>🔔 Központi Értesítések & Riasztások</h3></div>", unsafe_allow_html=True)
+    if st.button("❌ Ablak bezárása (Vissza a főoldalra)", use_container_width=True):
+        st.session_state.fo_ablak = "fooldal"
+        st.rerun()
+    ert = km.ertesitesek_lekerdezese(sb)
+    if not ert:
+        st.success("✅ Nincs sürgős teendő vagy lejáró határidő.")
+    for e in ert:
+        if e["szint"] == "error":
+            st.error(f"**{e['cim']}** — {e['szoveg']}")
+        elif e["szint"] == "warning":
+            st.warning(f"**{e['cim']}** — {e['szoveg']}")
+        else:
+            st.info(f"**{e['cim']}** — {e['szoveg']}")
+    st.stop()
 # ==============================================================================
 # 5. KÜLÖNÁLLÓ ABLAK: ÚJ ÁRAJÁNLAT TERVEZÉSE (7 EGYMÁSRA ÉPÜLŐ LAPFÜL)
 # ==============================================================================
