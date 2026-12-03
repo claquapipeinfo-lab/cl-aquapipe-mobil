@@ -18,17 +18,110 @@ jobs:
         run: |
           mkdir -p gradle_proj/app/src/main/java/hu/claquapipe/mobil gradle_proj/app/src/main/res/drawable
           cp logo.png gradle_proj/app/src/main/res/drawable/icon.png
-          printf 'org.gradle.jvmargs=-Xmx2048m\nandroid.useAndroidX=true\n' > gradle_proj/gradle.properties
-          cat << 'EOF' > gradle_proj/app/src/main/AndroidManifest.xml
-          <manifest xmlns:android="http://schemas.://android.com"><uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.CAMERA"/><application android:label="CL-AquaPipe" android:icon="@drawable/icon" android:usesCleartextTraffic="true" android:theme="@android:style/Theme.NoTitleBar"><activity android:name="hu.claquapipe.mobil.MainActivity" android:exported="true" android:configChanges="orientation|screenSize"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>
+
+          cat << 'EOF' > gradle_proj/gradle.properties
+          org.gradle.jvmargs=-Xmx2048m
+          android.useAndroidX=true
           EOF
+
+          echo "PG1hbmlmZXN0IHhtbG5zOmFuZHJvaWQ9Imh0dHA6Ly9zY2hlbWFzLmFuZHJvaWQuY29tL2Fway9yZXMvYW5kcm9pZCI+PHVzZXMtcGVybWlzc2lvbiBhbmRyb2lkOm5hbWU9ImFuZHJvaWQucGVybWlzc2lvbi5JTlRFUk5FVCIvPjx1c2VzLXBlcm1pc3Npb24gYW5kcm9pZDpuYW1lPSJhbmRyb2lkLnBlcm1pc3Npb24uQ0FNRVJBIi8+PGFwcGxpY2F0aW9uIGFuZHJvaWQ6bGFiZWw9IkNMLUFxdWFQaXBlIiBhbmRyb2lkOmljb249IkBkcmF3YWJsZS9pY29uIiBhbmRyb2lkOnVzZXNDbGVhcnRleHRUcmFmZmljPSJ0cnVlIiBhbmRyb2lkOnRoZW1lPSJAYW5kcm9pZDpzdHlsZS9UaGVtZS5Ob1RpdGxlQmFyIj48YWN0aXZpdHkgYW5kcm9pZDpuYW1lPSJodS5jbGFxdWFwaXBlLm1vYmlsLk1haW5BY3Rpdml0eSIgYW5kcm9pZDpleHBvcnRlZD0idHJ1ZSIgYW5kcm9pZDpjb25maWdDaGFuZ2VzPSJvcmllbnRhdGlvbnxzY3JlZW5TaXplIj48aW50ZW50LWZpbHRlcj48YWN0aW9uIGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5pbnRlbnQuYWN0aW9uLk1BSU4iLz48Y2F0ZWdvcnkgYW5kcm9pZDpuYW1lPSJhbmRyb2lkLmludGVudC5jYXRlZ29yeS5MQVVOQ0hFUiIvPjwvaW50ZW50LWZpbHRlcj48L2FjdGl2aXR5PjwvYXBwbGljYXRpb24+PC9tYW5pZmVzdD4=" | base64 -d > gradle_proj/app/src/main/AndroidManifest.xml
+
           cat << 'EOF' > gradle_proj/app/src/main/java/hu/claquapipe/mobil/MainActivity.java
-          package hu.claquapipe.mobil;import android.app.Activity;import android.os.Bundle;import android.webkit.*;public class MainActivity extends Activity{@Override protected void onCreate(Bundle b){super.onCreate(b);WebView w=new WebView(this);WebSettings s=w.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);w.setWebViewClient(new WebViewClient());w.setWebChromeClient(new WebChromeClient(){@Override public void onPermissionRequest(PermissionRequest r){r.grant(r.getResources());}});setContentView(w);w.loadUrl("https://streamlit.app");}}
+          package hu.claquapipe.mobil;
+          import android.app.Activity;
+          import android.graphics.Color;
+          import android.os.Bundle;
+          import android.view.Gravity;
+          import android.webkit.*;
+          import android.widget.FrameLayout;
+          import android.widget.TextView;
+          public class MainActivity extends Activity {
+            @Override
+            protected void onCreate(Bundle savedInstanceState) {
+              super.onCreate(savedInstanceState);
+              FrameLayout root = new FrameLayout(this);
+              root.setBackgroundColor(Color.parseColor("#0B2545"));
+
+              TextView tv = new TextView(this);
+              tv.setText("CL-AquaPipe Rendszer\nCsatlakozás a privát felhőhöz...");
+              tv.setTextColor(Color.parseColor("#D4AF37"));
+              tv.setTextSize(18f);
+              tv.setGravity(Gravity.CENTER);
+              root.addView(tv);
+
+              WebView w = new WebView(this);
+              w.setBackgroundColor(Color.parseColor("#0B2545"));
+              w.clearCache(true);
+              CookieManager.getInstance().setAcceptCookie(true);
+              CookieManager.getInstance().setAcceptThirdPartyCookies(w, true);
+
+              WebSettings s = w.getSettings();
+              s.setJavaScriptEnabled(true);
+              s.setDomStorageEnabled(true);
+              s.setDatabaseEnabled(true);
+              s.setAllowFileAccess(true);
+              s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+              s.setUserAgentString("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36");
+
+              w.setWebViewClient(new WebViewClient() {
+                @Override
+                public void onPageFinished(WebView view, String url) {
+                  tv.setVisibility(android.view.View.GONE);
+                }
+              });
+              w.setWebChromeClient(new WebChromeClient() {
+                @Override
+                public void onPermissionRequest(PermissionRequest request) {
+                  request.grant(request.getResources());
+                }
+              });
+
+              root.addView(w);
+              setContentView(root);
+              w.loadUrl("https://streamlit.app");
+            }
+          }
           EOF
-          printf "include ':app'\n" > gradle_proj/settings.gradle
-          printf "buildscript { repositories { google(); mavenCentral() } dependencies { classpath 'com.android.tools.build:gradle:8.2.2' } }\nallprojects { repositories { google(); mavenCentral() } }\n" > gradle_proj/build.gradle
-          printf "apply plugin: 'com.android.application'\nandroid { namespace 'hu.claquapipe.mobil'; compileSdk 34; defaultConfig { applicationId 'hu.claquapipe.mobil'; minSdk 24; targetSdk 34; versionCode 1; versionName '1.0' } }\n" > gradle_proj/app/build.gradle
+
+          cat << 'EOF' > gradle_proj/settings.gradle
+          include ':app'
+          EOF
+
+          cat << 'EOF' > gradle_proj/build.gradle
+          buildscript {
+            repositories {
+              google()
+              mavenCentral()
+            }
+            dependencies {
+              classpath 'com.android.tools.build:gradle:8.2.2'
+            }
+          }
+          allprojects {
+            repositories {
+              google()
+              mavenCentral()
+            }
+          }
+          EOF
+
+          cat << 'EOF' > gradle_proj/app/build.gradle
+          apply plugin: 'com.android.application'
+          android {
+            namespace 'hu.claquapipe.mobil'
+            compileSdk 34
+            defaultConfig {
+              applicationId "hu.claquapipe.mobil"
+              minSdk 24
+              targetSdk 34
+              versionCode 2
+              versionName "2.0"
+            }
+          }
+          EOF
+
           cd gradle_proj && gradle assembleDebug
+
       - uses: actions/upload-artifact@v4
         with:
           name: CL-AquaPipe-APK
