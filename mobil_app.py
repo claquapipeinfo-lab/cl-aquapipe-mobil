@@ -205,7 +205,7 @@ if st.session_state.fo_ablak == "fooldal":
         st.rerun()
     st.stop()
 # ==============================================================================
-# 1. FUNKCIÓABLAK: MUNKANAPTÁR (HAVI NÉGYZETES RÁCS + 0-24 ÓRÁS SÁV + NAPZÁROLÁS)
+# 1. FUNKCIÓABLAK: SZABVÁNYOS 7 OSZLOPOS HAVI NAPTÁR + FELUGRÓ NAPI ABLAK
 # ==============================================================================
 elif st.session_state.fo_ablak == "munkanaptar":
     st.markdown("<div class='kartya-doboz'><h3>📅 Munkanaptár & Kapacitástervező</h3></div>", unsafe_allow_html=True)
@@ -213,13 +213,11 @@ elif st.session_state.fo_ablak == "munkanaptar":
         st.session_state.fo_ablak = "fooldal"
         st.rerun()
 
-    if "naptar_kiv_nap" not in st.session_state:
-        st.session_state.naptar_kiv_nap = None
-
     ma = date.today()
     c_ev, c_ho = st.columns(2)
     val_ev = c_ev.selectbox("Év:", [ma.year - 1, ma.year, ma.year + 1], index=1)
-    val_ho = c_ho.selectbox("Hónap:", list(range(1, 13)), index=ma.month - 1)
+    ho_nevek = ["Január", "Február", "Március", "Április", "Május", "Június", "Július", "Augusztus", "Szeptember", "Október", "November", "December"]
+    val_ho = c_ho.selectbox("Hónap:", list(range(1, 13)), index=ma.month - 1, format_func=lambda x: ho_nevek[x - 1])
 
     try:
         osszes_nap = sb.table("naptar").select("*").execute().data or []
@@ -227,55 +225,172 @@ elif st.session_state.fo_ablak == "munkanaptar":
         osszes_nap = []
 
     st.caption("🟢 Üres nap   |   🟡 Foglalt (munkatervezet)   |   🔴 Nem tervezhető (zárolt)")
-    napok_szama = calendar.monthrange(val_ev, val_ho)[1]
-    racs = st.columns(7)
-    for d in range(1, napok_szama + 1):
-        d_str = f"{val_ev}-{val_ho:02d}-{d:02d}"
-        napi_sorok = [x for x in osszes_nap if str(x.get("datum")) == d_str]
-        zarolt = any(bool(x.get("nap_zarolva")) for x in napi_sorok)
-        pont = "🔴" if zarolt else ("🟡" if napi_sorok else "🟢")
-        if racs[(d - 1) % 7].button(f"{d}\n{pont}", key=f"cal_cell_{d}", use_container_width=True):
-            st.session_state.naptar_kiv_nap = date(val_ev, val_ho, d)
-            st.rerun()
 
-    # Kiválasztott nap 0-24 órás részletező ablaka
-    if st.session_state.naptar_kiv_nap:
-        kn = st.session_state.naptar_kiv_nap
-        kn_str = str(kn)
-        st.divider()
-        st.subheader(f"🕒 {kn_str} — 0–24 órás napi ütemterv")
-        napi_sorok = [x for x in osszes_nap if str(x.get("datum")) == kn_str]
-        jelenleg_zarolt = any(bool(x.get("nap_zarolva")) for x in napi_sorok)
+    # Szabványos 7 oszlopos (H-V) naptárrács HTML/JS-ben felugró modális ablakkal
+    het_napok = ["H", "K", "Sze", "Cs", "P", "Szo", "V"]
+    fejlec_html = "".join([f"<div class='cal-hdr'>{hn}</div>" for hn in het_napok])
 
-        zarol_kapcsolo = st.toggle("🔴 Nap zárolása (Nem tervezhető időpont)", value=jelenleg_zarolt)
-        if zarol_kapcsolo != jelenleg_zarolt:
-            if zarol_kapcsolo:
-                sb.table("naptar").insert({
-                    "datum": kn_str, "idosav": "00:00-24:00", "ugyfel": "ZÁROLT NAP",
-                    "helyszin": "-", "feladat": "Nem tervezhető nap", "tipus": "Zárolás",
-                    "statusz": "Nem tervezhető", "nap_zarolva": True
-                }).execute()
+    cal_matrix = calendar.monthcalendar(val_ev, val_ho)
+    cellak_html = ""
+    napi_json_adatok = {}
+
+    for het in cal_matrix:
+        for nap_szam in het:
+            if nap_szam == 0:
+                cellak_html += "<div class='cal-cell cal-empty'></div>"
             else:
-                sb.table("naptar").delete().eq("datum", kn_str).eq("nap_zarolva", True).execute()
-            st.rerun()
+                d_str = f"{val_ev}-{val_ho:02d}-{nap_szam:02d}"
+                napi_sorok = [x for x in osszes_nap if str(x.get("datum")) == d_str]
+                zarolt = any(bool(x.get("nap_zarolva")) for x in napi_sorok)
+                if zarolt:
+                    potty = "🔴"
+                    reszlet = "<b>🔴 NEM TERVEZHETŐ (ZÁROLT NAP)</b>"
+                elif napi_sorok:
+                    potty = "🟡"
+                    sorok_txt = "<br>".join([f"• <b>{r.get('idosav','')}</b>: {r.get('ugyfel','')} — {r.get('feladat','')} ({r.get('helyszin','')})" for r in napi_sorok])
+                    reszlet = f"<b>🟡 Rögzített munkák ({len(napi_sorok)} db):</b><br>{sorok_txt}"
+                else:
+                    potty = "🟢"
+                    reszlet = "<b>🟢 Szabad nap</b><br>Nincs még rögzített munka erre a napra."
+                napi_json_adatok[d_str] = reszlet
+                cellak_html += f"<div class='cal-cell' onclick=\"nyitPopup('{d_str}')\"><span class='cal-num'>{nap_szam}</span><span class='cal-dot'>{potty}</span></div>"
 
-        uj_ora = st.selectbox("Órasáv kiválasztása (0–24 óra):", [f"{h:02d}:00-{h+1:02d}:00" if h < 23 else "23:00-24:00" for h in range(24)])
-        uj_ugyfel = st.text_input("Ügyfél neve / adatai:", key="cal_u_in")
-        uj_teendo = st.text_input("Teendő / Helyszín:", key="cal_t_in")
+    import json
+    adatok_js = json.dumps(napi_json_adatok, ensure_ascii=False)
 
-        for r in napi_sorok:
-            if not r.get("nap_zarolva"):
-                st.info(f"🟡 **{r.get('idosav')}** — **{r.get('ugyfel')}** | {r.get('helyszin')} (*{r.get('feladat')}*)")
+    components.html(f"""
+    <style>
+        body {{ margin: 0; font-family: sans-serif; background: transparent; }}
+        .cal-grid {{
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+            background: rgba(11, 37, 69, 0.9);
+            padding: 8px;
+            border-radius: 12px;
+            border: 2px solid #D4AF37;
+        }}
+        .cal-hdr {{
+            text-align: center;
+            color: #D4AF37;
+            font-weight: bold;
+            font-size: 13px;
+            padding: 4px 0;
+        }}
+        .cal-cell {{
+            background: #FFFFFF;
+            border-radius: 8px;
+            aspect-ratio: 1 / 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border: 1.5px solid #CBD5E1;
+            user-select: none;
+        }}
+        .cal-cell:active {{ transform: scale(0.95); border-color: #D4AF37; }}
+        .cal-empty {{ background: transparent; border: none; cursor: default; }}
+        .cal-num {{ font-size: 14px; font-weight: 800; color: #0B2545; line-height: 1.1; }}
+        .cal-dot {{ font-size: 11px; margin-top: 2px; }}
 
-        if st.button("💾 Mentés a felhőbe & PC Munkanaptárba", type="primary", use_container_width=True):
-            if uj_ugyfel.strip() or uj_teendo.strip():
-                sb.table("naptar").insert({
-                    "datum": kn_str, "idosav": uj_ora, "ugyfel": uj_ugyfel.strip() or "Ügyfél",
-                    "helyszin": uj_teendo.strip(), "feladat": uj_teendo.strip(),
-                    "tipus": "Tervezett munka", "statusz": "Ütemezve", "nap_zarolva": False
-                }).execute()
-            st.success("✅ Munkanaptár elmentve a közös felhőbe (PC-n azonnal frissül)!")
-            st.rerun()
+        /* Felugró ablak (félrekattintásra eltűnik) */
+        .modal-bg {{
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.55);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }}
+        .modal-box {{
+            background: #FFFFFF;
+            color: #0B2545;
+            border: 3px solid #D4AF37;
+            border-radius: 14px;
+            padding: 16px;
+            width: 100%;
+            max-width: 360px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            font-size: 14px;
+            line-height: 1.45;
+        }}
+        .modal-title {{
+            font-size: 16px;
+            font-weight: 800;
+            color: #0B2545;
+            border-bottom: 1.5px solid #D4AF37;
+            padding-bottom: 6px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+        }}
+    </style>
+
+    <div class="cal-grid">
+        {fejlec_html}
+        {cellak_html}
+    </div>
+
+    <div id="napModal" class="modal-bg" onclick="bezarPopup(event)">
+        <div class="modal-box" onclick="event.stopPropagation()">
+            <div class="modal-title">
+                <span id="modalDatum"></span>
+                <span style="cursor:pointer;color:#B91C1C;" onclick="document.getElementById('napModal').style.display='none'">✖</span>
+            </div>
+            <div id="modalTartalom"></div>
+        </div>
+    </div>
+
+    <script>
+        var napiAdatok = {adatok_js};
+        function nyitPopup(dStr) {{
+            document.getElementById('modalDatum').innerText = '📅 ' + dStr;
+            document.getElementById('modalTartalom').innerHTML = napiAdatok[dStr] || '';
+            document.getElementById('napModal').style.display = 'flex';
+        }}
+        function bezarPopup(e) {{
+            if (e.target.id === 'napModal') {{
+                document.getElementById('napModal').style.display = 'none';
+            }}
+        }}
+    </script>
+    """, height=340)
+
+    # Nap kiválasztása szerkesztéshez (0-24 órás beosztás + Nap zárolása + Mentés)
+    st.subheader("📝 Nap szerkesztése / Időpont rögzítése (0–24 óra)")
+    kn = st.date_input("Válassz napot a szerkesztéshez:", value=ma, key="cal_edit_date")
+    kn_str = str(kn)
+    napi_sorok = [x for x in osszes_nap if str(x.get("datum")) == kn_str]
+    jelenleg_zarolt = any(bool(x.get("nap_zarolva")) for x in napi_sorok)
+
+    zarol_kapcsolo = st.toggle("🔴 Nap zárolása (Nem tervezhető időpont)", value=jelenleg_zarolt)
+    if zarol_kapcsolo != jelenleg_zarolt:
+        if zarol_kapcsolo:
+            sb.table("naptar").insert({
+                "datum": kn_str, "idosav": "00:00-24:00", "ugyfel": "ZÁROLT NAP",
+                "helyszin": "-", "feladat": "Nem tervezhető nap", "tipus": "Zárolás",
+                "statusz": "🔴 ZÁROLT NAP", "nap_zarolva": True
+            }).execute()
+        else:
+            sb.table("naptar").delete().eq("datum", kn_str).eq("nap_zarolva", True).execute()
+        st.rerun()
+
+    uj_ora = st.selectbox("Órasáv (0–24 óra):", [f"{h:02d}:00-{h+1:02d}:00" if h < 23 else "23:00-24:00" for h in range(24)])
+    uj_ugyfel = st.text_input("Ügyfél neve / adatai:", key="cal_u_in")
+    uj_teendo = st.text_input("Teendő / Helyszín:", key="cal_t_in")
+
+    if st.button("💾 Mentés a felhőbe (PC Munkanaptárba is)", type="primary", use_container_width=True):
+        if uj_ugyfel.strip() or uj_teendo.strip():
+            sb.table("naptar").insert({
+                "datum": kn_str, "idosav": uj_ora, "ugyfel": uj_ugyfel.strip() or "Ügyfél",
+                "helyszin": uj_teendo.strip(), "feladat": uj_teendo.strip(),
+                "tipus": "Tervezett munka", "statusz": "Ütemezve", "nap_zarolva": False
+            }).execute()
+        st.success("✅ Munkanaptár elmentve a közös felhőbe!")
+        st.rerun()
     st.stop()
 
 # ==============================================================================
