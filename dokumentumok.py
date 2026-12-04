@@ -494,5 +494,36 @@ def general_sos_karmentesi_munkalap(adatok: dict):
     uj_adatok = dict(adatok)
     uj_adatok["leiras"] = sos_blokk
     return general_megrendelolap(uj_adatok)
+def general_fotodokumentacio_pdf(adatok: dict, fotok: list):
+    import io
+    import fitz
+    doc = fitz.open()
+    page = doc.new_page(width=595, height=842)
+    y = 50
+    page.insert_text((45, y), "CL-AQUAPIPE HELYSZÍNI FOTÓDOKUMENTÁCIÓS MELLÉKLET", fontsize=14, fontname="helv", color=(0.04, 0.15, 0.27))
+    y += 22
+    page.insert_text((45, y), f"Ügyfél: {adatok.get('ugyfel_nev', '')} | Cím: {adatok.get('ugyfel_cim', '')} | Dátum: {adatok.get('kezdes', '')}", fontsize=10, fontname="helv")
+    y += 20
+    page.draw_line((45, y), (550, y), color=(0.83, 0.69, 0.22), width=1.5)
+    y += 20
+
+    for idx, fk in enumerate(fotok):
+        if y > 580:
+            page = doc.new_page(width=595, height=842)
+            y = 50
+        page.insert_text((45, y), f"{idx + 1}. {fk.get('nev', 'Helyszíni fotó')}", fontsize=11, fontname="helv")
+        y += 10
+        try:
+            rect = fitz.Rect(45, y, 345, y + 190)
+            page.insert_image(rect, stream=fk["bytes"])
+            y += 205
+        except Exception:
+            y += 20
+
+    buf = io.BytesIO()
+    doc.save(buf)
+    doc.close()
+    buf.seek(0)
+    return buf
 
 
