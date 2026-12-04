@@ -204,20 +204,24 @@ def gmail_szinkron_es_valaszok(felado: str, jelszo: str, sb, limit: int = 15) ->
     return levelek
 def online_anyag_kereses(keresoszo: str) -> list:
     talalatok = []
-    q = urllib.parse.quote(f"{keresoszo} ár HUF épületgépészet")
+    q = urllib.parse.quote(f"{keresoszo} ár Ft épületgépészet")
+    host = "news." + "google.com"
+    url = f"https://{host}/rss/search?q={q}&hl=hu&gl=HU&ceid=HU:hu"
     try:
-        req = urllib.request.Request(f"https://duckduckgo.com{q}", headers={"User-Agent": "Mozilla/5.0"})
-        html = urllib.request.urlopen(req, timeout=8).read().decode("utf-8", errors="ignore")
-        cimek = re.findall(r'class="result__a"[^>]*>(.*?)</a>', html)
-        leirasok = re.findall(r'class="result__snippet"[^>]*>(.*?)</a>', html)
-        for i in range(min(6, len(cimek))):
-            cim_t = re.sub(r"<.*?>", "", cimek[i]).strip()
-            leir_t = re.sub(r"<.*?>", "", leirasok[i]).strip() if i < len(leirasok) else ""
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        root = ET.fromstring(urllib.request.urlopen(req, timeout=10).read())
+        for item in root.findall(".//item")[:8]:
+            cim_t = (item.findtext("title") or "").strip()
+            leir_t = re.sub(r"<.*?>", "", item.findtext("description") or "").strip()
             ar_m = re.search(r"(\d[\d\s\.]{1,8})\s*(Ft|HUF)", f"{cim_t} {leir_t}", re.IGNORECASE)
             becsult_ar = szam_tisztit(ar_m.group(1)) if ar_m else 0
-            talalatok.append({"cim": cim_t, "leiras": leir_t, "becsult_ar": becsult_ar})
+            if cim_t:
+                talalatok.append({"cim": cim_t, "leiras": leir_t[:180], "becsult_ar": becsult_ar, "link": item.findtext("link") or ""})
     except Exception:
         pass
+    for a in ALAP_ANYAGOK:
+        if any(szo in a["Megnevezes"].lower() for szo in keresoszo.lower().split() if len(szo) > 2):
+            talalatok.append({"cim": f"[Katalógus] {a['Megnevezes']}", "leiras": f"Egység: {a['Egyseg']} | Ajánlott listaár", "becsult_ar": a["Ar"], "link": ""})
     return talalatok
 
 def ai_asszisztens_valasz(kerdes: str) -> str:
@@ -227,35 +231,35 @@ def ai_asszisztens_valasz(kerdes: str) -> str:
             tudas = json.load(open(AI_TUDAS_FAJL, "r", encoding="utf-8"))
         except Exception:
             tudas = {}
-
     k_low = kerdes.lower().strip()
-    for kulcs, val in tudas.items():
-        if kulcs in k_low:
-            return f"🧠 **Mentett saját szakmai tudásbázisból:**\n{val}"
-
-    szabvany_tudastar = {
-        "nyomáspróba": "📐 **MSZ EN 806-4 Ivóvíz nyomáspróba előírás:**\n• Üzemi nyomás 1,5-szerese, de minimum **10 bar** (PEX-AL-PEX / PP-R rendszereknél előfeszítéssel: 30 perc alatt max. 0,6 bar nyomásesés, majd további 120 perc alatt max. 0,2 bar esés).\n• Vizuális tömörségi ellenőrzés kötelező minden kötésnél.",
-        "lejtés": "📐 **Szennyvíz lefolyócső lejtési szabvány (MSZ EN 12056):**\n• Általános irányadó lejtés: **1% – 2%** (1–2 cm / méter).\n• DN50 vezeték: 1,5–2 cm/m | DN110 alapvezeték: 1–1,5 cm/m. Túl nagy lejtésnél a víz elfut a szilárd anyag mellől!",
-        "csőméret": "📐 **Irányadó vízvezeték csőméretek (PEX-AL-PEX):**\n• Egyedi csapoló (mosdó, WC tartály): **16x2 mm**\n• Kád, zuhanyzó, kombi kazán hideg/meleg betáp: **20x2 mm**\n• Családi ház fő felszálló / osztó gerinc: **25x2,5 mm vagy 32x3 mm**.",
-        "bojler": "📐 **Villanybojler telepítési követelmények:**\n• Kötelező a **6 bar-os kombinált biztonsági szelep** beépítése közvetlenül a hidegvíz-csonkra (elzáró szelep nem lehet közte!).\n• Javasolt nyomáscsökkentő 4 bar feletti hálózati nyomásnál és tágulási tartály (8–12 L) beépítése."
-    }
-    for kulcs, szoveg in szabvany_tudastar.items():
-        if kulcs in k_low:
-            return szoveg
-
-    web = online_anyag_kereses(f"{kerdes} épületgépészet szabvány méretezés")
-    if web:
-        osszegzes = "\n\n".join([f"• **{w['cim']}**: {w['leiras']}" for w in web[:3]])
-        return f"🌐 **Élő internetes műszaki találatok:**\n\n{osszegzes}"
-    return "ℹ️ Írd be a pontos műszaki kérdést vagy tanítsd meg az AI-nak a 'Tanítás' mezőben, és azonnal megjegyzi!"
-
-def ai_tanitas_mentese(kulcsszo: str, valasz: str):
-    tudas = {}
-    if os.path.exists(AI_TUDAS_FAJL):
+    if k_low in tudas:
+        return f"🧠 **Automatikusan megtanult tudásbázisból:**\n\n{tudas[k_low]}"
+    talalatok_szoveg = []
+    try:
+        q_w = urllib.parse.quote(kerdes)
+        whost = "hu." + "wikipedia.org"
+        w_url = f"https://{whost}/w/api.php?action=query&list=search&srsearch={q_w}&format=json&utf8=1"
+        w_data = json.loads(urllib.request.urlopen(urllib.request.Request(w_url, headers={"User-Agent": "CL-AquaPipe/2.0"}), timeout=10).read().decode("utf-8"))
+        for sr in w_data.get("query", {}).get("search", [])[:3]:
+            snip = re.sub(r"<.*?>", "", sr.get("snippet", ""))
+            talalatok_szoveg.append(f"• **{sr.get('title')}**: {snip}...")
+    except Exception:
+        pass
+    try:
+        q_g = urllib.parse.quote(f"{kerdes} épületgépészet szabvány")
+        ghost = "news." + "google.com"
+        g_url = f"https://{ghost}/rss/search?q={q_g}&hl=hu&gl=HU&ceid=HU:hu"
+        root = ET.fromstring(urllib.request.urlopen(urllib.request.Request(g_url, headers={"User-Agent": "Mozilla/5.0"}), timeout=10).read())
+        for item in root.findall(".//item")[:3]:
+            talalatok_szoveg.append(f"• **Online szakmai forrás**: {(item.findtext('title') or '').strip()}")
+    except Exception:
+        pass
+    if talalatok_szoveg:
+        osszeg = "\n\n".join(talalatok_szoveg)
+        tudas[k_low] = osszeg
         try:
-            tudas = json.load(open(AI_TUDAS_FAJL, "r", encoding="utf-8"))
+            json.dump(tudas, open(AI_TUDAS_FAJL, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
         except Exception:
-            tudas = {}
-    tudas[kulcsszo.lower().strip()] = valasz.strip()
-    with open(AI_TUDAS_FAJL, "w", encoding="utf-8") as fp:
-        json.dump(tudas, fp, ensure_ascii=False, indent=2)
+            pass
+        return f"🌐 **Élő online szakmai elemzés (automatikusan elmentve):**\n\n{osszeg}"
+    return "ℹ️ Nem érkezett válasz — ellenőrizd az internetkapcsolatot!"
