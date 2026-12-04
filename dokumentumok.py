@@ -471,5 +471,28 @@ def general_fotomelleklet(adatok, fotok_lista):
     ]
     d.vegso_alairas(jogi, "Szabó László E.V. (Kivitelező)", "Megrendelő (Átvevő)", adatok)
     return d.befejez()
+# ==============================================================================
+# KIEGÉSZÍTŐ MODUL: [X] JELÖLŐNÉGYZETEK ÉS SOS KÁRMENTÉSI MEGBÍZÁS / MUNKALAP
+# ==============================================================================
+def jelolonegyzet_szoveg(pipa: bool, felirat: str) -> str:
+    jel = "[ X ]" if pipa else "[   ]"
+    return f"{jel} {felirat}"
+
+def general_sos_karmentesi_munkalap(adatok: dict):
+    k1 = jelolonegyzet_szoveg(adatok.get("sos_elzaras", True), "Azonnali vízelzárás / szakaszolás elvégezve")
+    k2 = jelolonegyzet_szoveg(adatok.get("sos_bontas", False), "Hibahely feltárása / fal- vagy burkolatbontás szükséges")
+    k3 = jelolonegyzet_szoveg(adatok.get("sos_ideiglenes", False), "Ideiglenes helyreállítás / csőszakasz kiváltás elvégezve")
+    k4 = jelolonegyzet_szoveg(adatok.get("sos_vegleges", True), "Végleges javítás és nyomáspróba elvégezve")
+    k5 = jelolonegyzet_szoveg(adatok.get("sos_biztosito", False), "Biztosítói kárrendezéshez fotódokumentáció és szakvélemény készült")
+
+    sos_blokk = (
+        f"SOS KÁRMENTÉSI ÉS HIBAELHÁRÍTÁSI JEGYZŐKÖNYV / MUNKALAP\n"
+        f"{k1}\n{k2}\n{k3}\n{k4}\n{k5}\n"
+        f"------------------------------------------------------------\n"
+        f"{adatok.get('leiras', '')}"
+    )
+    uj_adatok = dict(adatok)
+    uj_adatok["leiras"] = sos_blokk
+    return general_megrendelolap(uj_adatok)
 
 
