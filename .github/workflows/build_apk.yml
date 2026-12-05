@@ -33,6 +33,9 @@ jobs:
           package hu.claquapipe.mobil;
           import android.Manifest;
           import android.app.Activity;
+          import android.hardware.biometrics.BiometricPrompt;
+          import android.os.Build;
+          import android.os.CancellationSignal;
           import android.app.AlertDialog;
           import android.content.Intent;
           import android.content.SharedPreferences;
@@ -148,7 +151,25 @@ jobs:
                   })
                   .show();
               } else {
-                inditIntroVideo();
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                  BiometricPrompt bp = new BiometricPrompt.Builder(this)
+                    .setTitle("CL-AquaPipe Központi Elérőegység")
+                    .setSubtitle("Azonosítsd magad a telefon ujjlenyomat-olvasójával")
+                    .setDeviceCredentialAllowed(true)
+                    .build();
+                  bp.authenticate(new CancellationSignal(), getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
+                    @Override
+                    public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                      runOnUiThread(() -> inditIntroVideo());
+                    }
+                    @Override
+                    public void onAuthenticationError(int errorCode, CharSequence errString) {
+                      runOnUiThread(() -> finish());
+                    }
+                  });
+                } else {
+                  inditIntroVideo();
+                }
               }
             }
 
