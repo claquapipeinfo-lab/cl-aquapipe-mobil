@@ -177,33 +177,56 @@ def gmail_szinkron_es_valaszok(felado: str, jelszo: str, sb, limit: int = 12) ->
 def elo_web_keres(kerdes: str, max_db: int = 8) -> list:
     eredm = []
     try:
+        qw = urllib.parse.quote(kerdes)
+        wh = "hu." + "wikipedia.org"
+        wurl = f"https://{wh}/w/api.php?action=query&list=search&srsearch={qw}&format=json&utf8=1"
+        wd = json.loads(urllib.request.urlopen(urllib.request.Request(wurl, headers={"User-Agent": "CL-AquaPipe/4.0"}), timeout=6).read().decode("utf-8"))
+        for sr in wd.get("query", {}).get("search", [])[:5]:
+            title = sr.get("title", "")
+            snip = re.sub(r"<.*?>", "", sr.get("snippet", ""))
+            eredm.append({"cim": f"Műszaki Tudástár: {title}", "leiras": snip, "ar": 0})
+    except Exception:
+        pass
+    try:
         q = urllib.parse.quote(kerdes)
         host = "news." + "google.com"
         url = f"https://{host}/rss/search?q={q}&hl=hu&gl=HU&ceid=HU:hu"
-        root = ET.fromstring(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=7).read())
+        root = ET.fromstring(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=6).read())
         for item in root.findall(".//item")[:max_db]:
             c = (item.findtext("title") or "").strip()
             d = re.sub(r"<.*?>", "", item.findtext("description") or "").strip()
             ar_m = re.search(r"(\d[\d\s\.]{1,8})\s*(Ft|HUF)", f"{c} {d}", re.IGNORECASE)
             if c:
-                eredm.append({"cim": c, "leiras": d[:260], "ar": szam_tisztit(ar_m.group(1)) if ar_m else 0})
-    except Exception:
-        pass
-    try:
-        qw = urllib.parse.quote(kerdes)
-        wh = "hu." + "wikipedia.org"
-        wurl = f"https://{wh}/w/api.php?action=query&list=search&srsearch={qw}&format=json&utf8=1"
-        wd = json.loads(urllib.request.urlopen(urllib.request.Request(wurl, headers={"User-Agent": "CL-AquaPipe/4.0"}), timeout=7).read().decode("utf-8"))
-        for sr in wd.get("query", {}).get("search", [])[:4]:
-            title = sr.get("title", "")
-            snip = re.sub(r"<.*?>", "", sr.get("snippet", ""))
-            eredm.append({"cim": f"Műszaki Enciklopédia: {title}", "leiras": snip, "ar": 0})
+                eredm.append({"cim": c, "leiras": d[:250], "ar": szam_tisztit(ar_m.group(1)) if ar_m else 0})
     except Exception:
         pass
     return eredm
 
 def online_anyag_kereses(keresoszo: str) -> list:
-    return elo_web_keres(f"{keresoszo} ár Ft épületgépészet", max_db=8)
+    lista = elo_web_keres(f"{keresoszo} épületgépészet", max_db=6)
+    katalogus = [
+        {"Megnevezes": "Ötrétegű cső 16x2 mm (szigetelt)", "Egyseg": "fm", "Ar": 890},
+        {"Megnevezes": "Ötrétegű cső 20x2 mm (szigetelt)", "Egyseg": "fm", "Ar": 1190},
+        {"Megnevezes": "Ötrétegű press T-idom 16x16x16", "Egyseg": "db", "Ar": 1450},
+        {"Megnevezes": "Ötrétegű press könyök 16x1/2\" falikorong", "Egyseg": "db", "Ar": 1690},
+        {"Megnevezes": "Sarokszelep 1/2\"-3/8\" kerámiabetétes", "Egyseg": "db", "Ar": 2490},
+        {"Megnevezes": "Golyóscsap 1/2\" BB pillangókaros", "Egyseg": "db", "Ar": 2890},
+        {"Megnevezes": "Golyóscsap 3/4\" BB pillangókaros", "Egyseg": "db", "Ar": 4190},
+        {"Megnevezes": "Biztonsági szelep 1/2\" 6 bar (bojlerhez)", "Egyseg": "db", "Ar": 3490},
+        {"Megnevezes": "Flexibilis bekötőcső 3/8\"-1/2\" 50 cm", "Egyseg": "db", "Ar": 1850},
+        {"Megnevezes": "PVC lefolyócső DN50 (1 m)", "Egyseg": "db", "Ar": 1150},
+        {"Megnevezes": "PVC lefolyócső DN110 (1 m)", "Egyseg": "db", "Ar": 2490},
+        {"Megnevezes": "Mosdó szifon búraszifon 1 1/4\" fehér", "Egyseg": "db", "Ar": 2690},
+        {"Megnevezes": "Geberit falon kívüli öblítőtartály", "Egyseg": "db", "Ar": 24900},
+        {"Megnevezes": "Hajdu Z80 EK-1 elektromos vízmelegítő 80L", "Egyseg": "db", "Ar": 118900},
+        {"Megnevezes": "Hajdu Z120 EK-1 elektromos vízmelegítő 120L", "Egyseg": "db", "Ar": 139900},
+        {"Megnevezes": "Thermostatikus radiátorszelep készlet 1/2\"", "Egyseg": "db", "Ar": 8990},
+        {"Megnevezes": "Iszapleválasztó mágneses 3/4\" (Fernox TF1)", "Egyseg": "db", "Ar": 42900}
+    ]
+    for a in katalogus:
+        if any(szo in a["Megnevezes"].lower() for szo in keresoszo.lower().split() if len(szo) > 2):
+            lista.insert(0, {"cim": f"{a['Megnevezes']} ({a['Egyseg']})", "leiras": "2026-os irányadó magyar épületgépészeti listaár", "ar": a["Ar"]})
+    return lista
 
 def online_terc_2026_kereses(munka_nev: str) -> list:
     talalatok = []
@@ -211,7 +234,7 @@ def online_terc_2026_kereses(munka_nev: str) -> list:
         if any(s in t["nev"].lower() or s in t["kod"].lower() for s in munka_nev.lower().split() if len(s) > 2):
             dij = int(t["norma_ora"] * t["rezsi"])
             talalatok.append({"cim": f"[{t['kod']}] {t['nev']} ({t['norma_ora']} normaóra / {t['egyseg']})", "leiras": f"2026 ÉVOSZ rezsióradíj: {t['rezsi']:,} Ft/ó | Számított egységár: {dij:,} Ft", "ar": dij, "norma_ora": t["norma_ora"]})
-    for w in elo_web_keres(f"Építési normagyűjtemény 2026 TERC ETALON {munka_nev} normaidő rezsióradíj", max_db=5):
+    for w in elo_web_keres(f"Építési normagyűjtemény 2026 TERC {munka_nev}", max_db=4):
         talalatok.append({"cim": f"[Online 2026] {w['cim']}", "leiras": w["leiras"], "ar": w["ar"], "norma_ora": 1.0})
     return talalatok
 
@@ -226,7 +249,7 @@ def ai_asszisztens_valasz(kerdes: str) -> str:
     if k_low in tudas:
         return f"🧠 **Mentett tudásbázisból:**\n\n{tudas[k_low]}"
 
-    web = elo_web_keres(f"{kerdes} épületgépészet szabvány méretezés kivitelezés 2026", max_db=8)
+    web = elo_web_keres(kerdes, max_db=8)
     if web:
         valasz = "\n\n".join([f"• **{x['cim']}**\n  {x['leiras']}" for x in web])
         tudas[k_low] = valasz
