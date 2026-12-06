@@ -128,8 +128,9 @@ def general_hivatalos_dokumentum(adat: dict) -> io.BytesIO:
                 page, fn, y = _uj_oldal_fejlec(doc, f"{cim} (Folytatás)", sorszam, datum, hiv)
             page.insert_text((42, y + 10), str(it.get("Típus", ""))[:10], fontsize=8.5, fontname=fn)
             page.insert_text((105, y + 10), str(it.get("Megnevezés", ""))[:48], fontsize=8.5, fontname=fn)
-            page.insert_text((388, y + 10), str(it.get("Mennyiség", 1)), fontsize=8.5, fontname=fn)
-            page.insert_text((435, y + 10), f"{int(it.get('Egységár', 0)):,} Ft".replace(",", " "), fontsize=8.5, fontname=fn)
+            egys = str(it.get("Egység", "db"))
+            page.insert_text((368, y + 10), f"{it.get('Mennyiség', 1)} {egys}"[:13], fontsize=8.0, fontname=fn)
+            page.insert_text((435, y + 10), f"{int(it.get('Egységár', 0)):,} Ft/{egys[:5]}".replace(",", " "), fontsize=7.8, fontname=fn)
             page.insert_text((500, y + 10), f"{int(it.get('Összesen', 0)):,} Ft".replace(",", " "), fontsize=8.5, fontname=fn)
             page.draw_line((36, y + 14), (559, y + 14), color=(0.88, 0.90, 0.92), width=0.6)
             y += 17
