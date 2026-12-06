@@ -297,3 +297,4 @@ def online_terc_kereses(munka_nev: str) -> list:
             talalatok.append({"cim": t["cim"], "leiras": f"TERC / Építési Normagyűjtemény | Egység: {t['egyseg']}", "ar": t["ar"], "egyseg": t["egyseg"]})
     talalatok.extend(elo_web_keres(f"TERC normaidő {munka_nev}", max_db=4))
     return talalatok
+{"id": "torzsadatbazis", "ikon": "🗄️", "nev": "TÖRZSADATBÁZIS (ÜGYFELEK)", "aktiv": True},
