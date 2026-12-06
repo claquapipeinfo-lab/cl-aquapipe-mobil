@@ -118,3 +118,90 @@ def elrendezes_ment(sb, elrendezes: dict):
         sb.storage.from_(BUCKET_NEV).upload(f"rendszer/{ELRENDEZES_FAJL}", json.dumps(elrendezes, ensure_ascii=False, indent=2).encode("utf-8"), {"x-upsert": "true"})
     except Exception:
         pass
+import urllib.request
+import urllib.parse
+import xml.etree.ElementTree as ET
+
+SZAKMAI_SZERZODES_ZARADEKOK = {
+    "Épületgépészet": "A Vállalkozó a vízellátási, csatornázási, fűtési és gázszerelési munkákat az MSZ EN 806 szabványsorozat, a 11/2013. (III. 21.) NGM rendelet (GMBSZ), valamint a gyártói beépítési előírások maradéktalan betartásával végzi. Rejtett vezetékek elburkolása előtt nyomáspróba-jegyzőkönyv felvétele kötelező.",
+    "Villamosság": "A Vállalkozó a villanyszerelési munkákat az MSZ HD 60364 szabványsorozat (érintésvédelem, túláram- és túlfeszültség-védelem) előírásai szerint végzi, és az elkészült hálózatról első felülvizsgálati jegyzőkönyvet ad át.",
+    "Szerkezetépítés": "A Vállalkozó a kőműves, ács és tetőfedő szerkezeti munkákat az OTÉK és az érvényes statikai/kiviteli tervek szerint, első osztályú minőségben végzi.",
+    "Szakipari munkák": "A Vállalkozó a burkolási, festési és szárazépítési munkákat a megfelelő alapfelület-előkészítés (alapozás, vízszigetelés) után, a technológiai száradási idők betartásával végzi.",
+    "Fővállalkozás": "A Vállalkozó fővállalkozóként felel a szakágak összehangolásáért, az építési napló vezetéséért és a határidőre történő műszaki átadásért."
+}
+
+def elo_web_keres(kerdes: str, max_db: int = 8) -> list:
+    eredm = []
+    try:
+        qw = urllib.parse.quote(kerdes)
+        wh = "hu." + "wikipedia.org"
+        wurl = f"https://{wh}/w/api.php?action=query&list=search&srsearch={qw}&format=json&utf8=1"
+        wd = json.loads(urllib.request.urlopen(urllib.request.Request(wurl, headers={"User-Agent": "CL-AquaPipe/3.0"}), timeout=6).read().decode("utf-8"))
+        for sr in wd.get("query", {}).get("search", [])[:4]:
+            snip = re.sub(r"<.*?>", "", sr.get("snippet", ""))
+            eredm.append({"cim": f"Műszaki Tudástár: {sr.get('title', '')}", "leiras": snip, "ar": 0, "norma_ora": 1.0})
+    except Exception:
+        pass
+    try:
+        q = urllib.parse.quote(kerdes)
+        host = "news." + "google.com"
+        url = f"https://{host}/rss/search?q={q}&hl=hu&gl=HU&ceid=HU:hu"
+        root = ET.fromstring(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=6).read())
+        for item in root.findall(".//item")[:max_db]:
+            c = (item.findtext("title") or "").strip()
+            d = re.sub(r"<.*?>", "", item.findtext("description") or "").strip()
+            ar_m = re.search(r"(\d[\d\s\.]{1,8})\s*(Ft|HUF)", f"{c} {d}", re.IGNORECASE)
+            if c:
+                eredm.append({"cim": c, "leiras": d[:240], "ar": szam_tisztit(ar_m.group(1)) if ar_m else 0, "norma_ora": 1.0})
+    except Exception:
+        pass
+    return eredm
+
+def online_anyag_kereses(keresoszo: str) -> list:
+    return elo_web_keres(f"{keresoszo} ár Ft építőipar épületgépészet", max_db=8)
+
+def online_terc_kereses(munka_nev: str) -> list:
+    return elo_web_keres(f"TERC ETALON Építési normagyűjtemény {munka_nev} normaidő rezsióradíj", max_db=8)
+CSOMAGOK_INDEX = "dokumentum_csomagok.json"
+
+def uj_csomag_sorszam(sb, tipus: str = "PROJEKT") -> str:
+    ev = datetime.now().year
+    elotag = "SOS" if tipus == "SOS" else "CLA"
+    csomagok = csomagok_betolt(sb)
+    azonos = [c for c in csomagok if str(c.get("sorszam", "")).startswith(f"{elotag}-{ev}-")]
+    kov = len(azonos) + 1
+    return f"{elotag}-{ev}-{kov:04d}"
+
+def csomagok_betolt(sb) -> list:
+    if os.path.exists(CSOMAGOK_INDEX):
+        try:
+            return json.load(open(CSOMAGOK_INDEX, "r", encoding="utf-8"))
+        except Exception:
+            pass
+    try:
+        adat = sb.storage.from_(BUCKET_NEV).download(f"rendszer/{CSOMAGOK_INDEX}")
+        if adat:
+            lista = json.loads(adat.decode("utf-8"))
+            with open(CSOMAGOK_INDEX, "w", encoding="utf-8") as fp:
+                json.dump(lista, fp, ensure_ascii=False, indent=2)
+            return lista
+    except Exception:
+        pass
+    return []
+
+def csomagok_ment(sb, lista: list):
+    with open(CSOMAGOK_INDEX, "w", encoding="utf-8") as fp:
+        json.dump(lista, fp, ensure_ascii=False, indent=2)
+    try:
+        sb.storage.from_(BUCKET_NEV).upload(f"rendszer/{CSOMAGOK_INDEX}", json.dumps(lista, ensure_ascii=False, indent=2).encode("utf-8"), {"x-upsert": "true"})
+    except Exception:
+        pass
+
+def csomag_hozzaad_vagy_frissit(sb, uj_csomag: dict):
+    lista = csomagok_betolt(sb)
+    meglevo_idx = next((i for i, c in enumerate(lista) if c.get("sorszam") == uj_csomag.get("sorszam")), None)
+    if meglevo_idx is not None:
+        lista[meglevo_idx] = uj_csomag
+    else:
+        lista.insert(0, uj_csomag)
+    csomagok_ment(sb, lista)
