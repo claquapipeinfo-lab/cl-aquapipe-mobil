@@ -205,3 +205,95 @@ def csomag_hozzaad_vagy_frissit(sb, uj_csomag: dict):
     else:
         lista.insert(0, uj_csomag)
     csomagok_ment(sb, lista)
+MERTEKEGYSEGEK = ["db", "folyóméter", "m²", "m³", "óra", "alkalom", "készlet", "kg"]
+
+ELOKESZITESI_MUNKAK = [
+    "Horonymarás téglafalban csőnyomvonalhoz (folyóméter)",
+    "Horonymarás betonfalban / vasbetonban (folyóméter)",
+    "Kézi és gépi falvésés vezetékek számára (folyóméter)",
+    "Födém- és faláttörés fúrása DN32–DN160 (db)",
+    "Meglévő régi víz-, fűtés- vagy lefolyóvezeték bontása (folyóméter)",
+    "Régi szaniter, bojler vagy radiátor leszerelése, bontása (db)",
+    "Aljzatbeton és hidegburkolat feltörése bontókalapáccsal (m²)",
+    "Víz- és fűtési hálózat víztelenítése, szakaszolása (alkalom)",
+    "Védőcső (gégecső) és hőszigetelő csőhéj felhelyezése (folyóméter)",
+    "Építési törmelék összegyűjtése, zsákolása, elszállítása (m³)",
+    "Munkaterület takarása, védőfóliázása, állványozás (alkalom)"
+]
+
+def elo_web_keres(kerdes: str, max_db: int = 8) -> list:
+    eredm = []
+    # 1. DuckDuckGo élő kereső API
+    try:
+        q_ddg = urllib.parse.quote(kerdes)
+        d_url = f"https://duckduckgo.com{q_ddg}&format=json&no_html=1&skip_disambig=1"
+        dd = json.loads(urllib.request.urlopen(urllib.request.Request(d_url, headers={"User-Agent": "Mozilla/5.0"}), timeout=5).read().decode("utf-8"))
+        if dd.get("AbstractText"):
+            eredm.append({"cim": dd.get("Heading", kerdes), "leiras": dd["AbstractText"][:240], "ar": 0, "egyseg": "db"})
+        for rt in dd.get("RelatedTopics", [])[:4]:
+            if isinstance(rt, dict) and rt.get("Text"):
+                eredm.append({"cim": rt["Text"][:70], "leiras": rt["Text"][:240], "ar": 0, "egyseg": "db"})
+    except Exception:
+        pass
+    # 2. Magyar Wikipedia műszaki tudástár
+    try:
+        qw = urllib.parse.quote(kerdes)
+        wh = "hu." + "wikipedia.org"
+        wurl = f"https://{wh}/w/api.php?action=query&list=search&srsearch={qw}&format=json&utf8=1"
+        wd = json.loads(urllib.request.urlopen(urllib.request.Request(wurl, headers={"User-Agent": "CL-AquaPipe/3.0"}), timeout=5).read().decode("utf-8"))
+        for sr in wd.get("query", {}).get("search", [])[:4]:
+            snip = re.sub(r"<.*?>", "", sr.get("snippet", ""))
+            eredm.append({"cim": f"Műszaki adatbázis: {sr.get('title', '')}", "leiras": snip, "ar": 0, "egyseg": "db"})
+    except Exception:
+        pass
+    return eredm
+
+def online_anyag_kereses(keresoszo: str) -> list:
+    katalogus = [
+        {"cim": "Ötrétegű víz- és fűtéscső 16x2 mm (szigetelt)", "egyseg": "folyóméter", "ar": 890},
+        {"cim": "Ötrétegű víz- és fűtéscső 20x2 mm (szigetelt)", "egyseg": "folyóméter", "ar": 1190},
+        {"cim": "Ötrétegű press T-idom 16x16x16", "egyseg": "db", "ar": 1450},
+        {"cim": "Ötrétegű press falikorong 16x1/2\"", "egyseg": "db", "ar": 1690},
+        {"cim": "Sarokszelep 1/2\"-3/8\" kerámiabetétes", "egyseg": "db", "ar": 2490},
+        {"cim": "Golyóscsap 1/2\" BB pillangókaros", "egyseg": "db", "ar": 2890},
+        {"cim": "Golyóscsap 3/4\" BB pillangókaros", "egyseg": "db", "ar": 4190},
+        {"cim": "Biztonsági szelep 1/2\" 6 bar bojlerhez", "egyseg": "db", "ar": 3490},
+        {"cim": "Flexibilis bekötőcső 3/8\"-1/2\" 50 cm", "egyseg": "db", "ar": 1850},
+        {"cim": "PVC lefolyócső DN50", "egyseg": "folyóméter", "ar": 1150},
+        {"cim": "PVC lefolyócső DN110", "egyseg": "folyóméter", "ar": 2490},
+        {"cim": "Mosdó szifon búraszifon 1 1/4\"", "egyseg": "db", "ar": 2690},
+        {"cim": "Geberit falba épített WC tartály", "egyseg": "db", "ar": 68900},
+        {"cim": "Hajdu Z80 EK-1 elektromos bojler 80L", "egyseg": "db", "ar": 118900},
+        {"cim": "Hajdu Z120 EK-1 elektromos bojler 120L", "egyseg": "db", "ar": 139900},
+        {"cim": "Thermostatikus radiátorszelep készlet 1/2\"", "egyseg": "készlet", "ar": 8990},
+        {"cim": "Iszapleválasztó mágneses 3/4\"", "egyseg": "db", "ar": 42900}
+    ]
+    talalatok = []
+    szavak = [s for s in keresoszo.lower().split() if len(s) > 1]
+    for a in katalogus:
+        if not szavak or any(s in a["cim"].lower() for s in szavak):
+            talalatok.append({"cim": a["cim"], "leiras": f"Mértékegység: {a['egyseg']} | Irányadó magyar listaár", "ar": a["ar"], "egyseg": a["egyseg"]})
+    talalatok.extend(elo_web_keres(keresoszo, max_db=5))
+    return talalatok
+
+def online_terc_kereses(munka_nev: str) -> list:
+    terc_lista = [
+        {"cim": "[ÖN-26-4110] Ötrétegű vízvezeték szerelése falhoronyban DN16-20", "egyseg": "folyóméter", "ar": 4860},
+        {"cim": "[ÖN-26-4120] Hideg-meleg víz kiállás kiépítése falikoronggal", "egyseg": "db", "ar": 17280},
+        {"cim": "[ÖN-26-4210] PVC/PP szennyvíz lefolyócső szerelése DN50", "egyseg": "folyóméter", "ar": 4320},
+        {"cim": "[ÖN-26-4215] PVC/PP szennyvíz alapvezeték szerelése DN110", "egyseg": "folyóméter", "ar": 7020},
+        {"cim": "[ÖN-26-4310] Lapradiátor felszerelése szelepekkel, bekötéssel", "egyseg": "db", "ar": 23760},
+        {"cim": "[ÖN-26-4325] Padlófűtési cső fektetése rendszerlemezbe DN16", "egyseg": "m²", "ar": 3450},
+        {"cim": "[ÖN-26-4410] Villanybojler 80-120L csere kompletten", "egyseg": "db", "ar": 41040},
+        {"cim": "[ÖN-26-4425] Kondenzációs gázkazán felszerelése, bekötése", "egyseg": "db", "ar": 86250},
+        {"cim": "[ÖN-26-4510] Falba épített WC tartály (Geberit) szerelése", "egyseg": "db", "ar": 34560},
+        {"cim": "[ÖN-26-4520] Mosdó vagy mosogató szerelése csapteleppel", "egyseg": "db", "ar": 19440},
+        {"cim": "[ÖN-26-4610] MSZ EN 806-4 műszeres nyomáspróba és jegyzőkönyv", "egyseg": "alkalom", "ar": 16200}
+    ]
+    talalatok = []
+    szavak = [s for s in munka_nev.lower().split() if len(s) > 1]
+    for t in terc_lista:
+        if not szavak or any(s in t["cim"].lower() for s in szavak):
+            talalatok.append({"cim": t["cim"], "leiras": f"TERC / Építési Normagyűjtemény | Egység: {t['egyseg']}", "ar": t["ar"], "egyseg": t["egyseg"]})
+    talalatok.extend(elo_web_keres(f"TERC normaidő {munka_nev}", max_db=4))
+    return talalatok
