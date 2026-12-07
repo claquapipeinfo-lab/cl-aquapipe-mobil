@@ -1,15 +1,34 @@
 import os
 import re
 import json
+import time
+import smtplib
+import imaplib
 import unicodedata
+import urllib.request
+import urllib.parse
+import xml.etree.ElementTree as ET
+import email as py_email
+from io import BytesIO
 from datetime import datetime
+from email.header import decode_header
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
+from email.mime.application import MIMEApplication
+from PIL import Image as _PILImg
 from supabase import create_client
 
 SUPABASE_URL = "https://" + "wveiouzslaqeihyhkcaw.supabase.co"
 SUPABASE_KEY = "sb_publishable_yjYJuPNcPYrH2_bYJpheOg_71U67WKZ"
 BUCKET_NEV = "cl-aquapipe-fajlok"
+
 PROFIL_FAJL = "vallalkozoi_profil.json"
 ELRENDEZES_FAJL = "admin_elrendezes.json"
+CSOMAGOK_INDEX = "dokumentum_csomagok.json"
+UGYFELEK_FAJL = "ugyfelek_helyi.json"
+NAPTAR_FAJL = "naptar_adatok.json"
+GMAIL_FAJL = "gmail_beallitas.json"
+RAKTAR_FAJL = "raktar_keszlet.json"
 
 def get_sb():
     return create_client(SUPABASE_URL, SUPABASE_KEY)
@@ -30,6 +49,13 @@ SZAKMA_STRUKTURA = {
     "Fővállalkozás": ["Generálkivitelező", "Műszaki ellenőr / Felelős műszaki vezető"]
 }
 
+SZAKMAI_SZERZODES_ZARADEKOK = {
+    "Épületgépészet": "A Vállalkozó a vízellátási, csatornázási, fűtési és gázszerelési munkákat az MSZ EN 806 szabványsorozat, a 11/2013. (III. 21.) NGM rendelet (GMBSZ), valamint a gyártói beépítési előírások maradéktalan betartásával végzi. Rejtett vezetékek elburkolása előtt nyomáspróba-jegyzőkönyv felvétele kötelező.",
+    "Villamosság": "A Vállalkozó a villanyszerelési munkákat az MSZ HD 60364 szabványsorozat (érintésvédelem, túláram- és túlfeszültség-védelem) előírásai szerint végzi, és az elkészült hálózatról első felülvizsgálati jegyzőkönyvet ad át.",
+    "Szerkezetépítés": "A Vállalkozó a kőműves, ács és tetőfedő szerkezeti munkákat az OTÉK és az érvényes statikai/kiviteli tervek szerint, első osztályú minőségben végzi.",
+    "Szakipari munkák": "A Vállalkozó a burkolási, festési és szárazépítési munkákat a megfelelő alapfelület-előkészítés (alapozás, vízszigetelés) után, a technológiai száradási idők betartásával végzi.",
+    "Fővállalkozás": "A Vállalkozó fővállalkozóként felel a szakágak összehangolásáért, az építési napló vezetéséért és a határidőre történő műszaki átadásért."
+}
 ALAP_PROFIL = {
     "beallitva": False,
     "cegnev": "",
@@ -46,16 +72,36 @@ ALAP_PROFIL = {
     "utolso_modositas": ""
 }
 
-def profil_szoveges_blokk(profil: dict) -> str:
-    sorok = []
-    for foszakma, alszakmak in profil.get("szakmak", {}).items():
-        if alszakmak:
-            sorok.append(f"{foszakma}: {', '.join(alszakmak)}")
-    return " | ".join(sorok) if sorok else "Általános kivitelezés"
+def profil_szoveges_blokk(profil) -> str:
+    if not isinstance(profil, dict):
+        return ""
+    reszek = []
+    if profil.get("adoszam"):
+        reszek.append(f"Adószám: {profil['adoszam']}")
+    evny = profil.get("nyilvantartasi_szam") or profil.get("evny")
+    if evny:
+        reszek.append(f"EVNY: {evny}")
+    cim = profil.get("szekhely") or profil.get("cim")
+    if cim:
+        reszek.append(f"Székhely: {cim}")
+    if profil.get("telefon"):
+        reszek.append(f"Tel.: {profil['telefon']}")
+    sz = profil.get("szakmak", [])
+    if isinstance(sz, dict):
+        sz_lista = [k for k in sz.keys()]
+    elif isinstance(sz, list):
+        sz_lista = [str(x) for x in sz]
+    else:
+        sz_lista = []
+    if sz_lista:
+        reszek.append("Szakterületek: " + ", ".join(sz_lista))
+    return " | ".join(reszek)
+
 def profil_betolt(sb) -> dict:
     if os.path.exists(PROFIL_FAJL):
         try:
-            d = json.load(open(PROFIL_FAJL, "r", encoding="utf-8"))
+            with open(PROFIL_FAJL, "r", encoding="utf-8") as fp:
+                d = json.load(fp)
             if d.get("cegnev"):
                 return d
         except Exception:
@@ -77,10 +123,13 @@ def profil_ment(sb, profil: dict):
     with open(PROFIL_FAJL, "w", encoding="utf-8") as fp:
         json.dump(profil, fp, ensure_ascii=False, indent=2)
     try:
-        sb.storage.from_(BUCKET_NEV).upload(f"rendszer/{PROFIL_FAJL}", json.dumps(profil, ensure_ascii=False, indent=2).encode("utf-8"), {"x-upsert": "true"})
+        sb.storage.from_(BUCKET_NEV).upload(
+            f"rendszer/{PROFIL_FAJL}",
+            json.dumps(profil, ensure_ascii=False, indent=2).encode("utf-8"),
+            {"x-upsert": "true"}
+        )
     except Exception:
         pass
-
 ALAP_ELRENDEZES = {
     "pc_oszlop": 3,
     "mobil_oszlop": 2,
@@ -97,7 +146,8 @@ ALAP_ELRENDEZES = {
 def elrendezes_betolt(sb) -> dict:
     if os.path.exists(ELRENDEZES_FAJL):
         try:
-            return json.load(open(ELRENDEZES_FAJL, "r", encoding="utf-8"))
+            with open(ELRENDEZES_FAJL, "r", encoding="utf-8") as fp:
+                return json.load(fp)
         except Exception:
             pass
     try:
@@ -115,54 +165,13 @@ def elrendezes_ment(sb, elrendezes: dict):
     with open(ELRENDEZES_FAJL, "w", encoding="utf-8") as fp:
         json.dump(elrendezes, fp, ensure_ascii=False, indent=2)
     try:
-        sb.storage.from_(BUCKET_NEV).upload(f"rendszer/{ELRENDEZES_FAJL}", json.dumps(elrendezes, ensure_ascii=False, indent=2).encode("utf-8"), {"x-upsert": "true"})
+        sb.storage.from_(BUCKET_NEV).upload(
+            f"rendszer/{ELRENDEZES_FAJL}",
+            json.dumps(elrendezes, ensure_ascii=False, indent=2).encode("utf-8"),
+            {"x-upsert": "true"}
+        )
     except Exception:
         pass
-import urllib.request
-import urllib.parse
-import xml.etree.ElementTree as ET
-
-SZAKMAI_SZERZODES_ZARADEKOK = {
-    "Épületgépészet": "A Vállalkozó a vízellátási, csatornázási, fűtési és gázszerelési munkákat az MSZ EN 806 szabványsorozat, a 11/2013. (III. 21.) NGM rendelet (GMBSZ), valamint a gyártói beépítési előírások maradéktalan betartásával végzi. Rejtett vezetékek elburkolása előtt nyomáspróba-jegyzőkönyv felvétele kötelező.",
-    "Villamosság": "A Vállalkozó a villanyszerelési munkákat az MSZ HD 60364 szabványsorozat (érintésvédelem, túláram- és túlfeszültség-védelem) előírásai szerint végzi, és az elkészült hálózatról első felülvizsgálati jegyzőkönyvet ad át.",
-    "Szerkezetépítés": "A Vállalkozó a kőműves, ács és tetőfedő szerkezeti munkákat az OTÉK és az érvényes statikai/kiviteli tervek szerint, első osztályú minőségben végzi.",
-    "Szakipari munkák": "A Vállalkozó a burkolási, festési és szárazépítési munkákat a megfelelő alapfelület-előkészítés (alapozás, vízszigetelés) után, a technológiai száradási idők betartásával végzi.",
-    "Fővállalkozás": "A Vállalkozó fővállalkozóként felel a szakágak összehangolásáért, az építési napló vezetéséért és a határidőre történő műszaki átadásért."
-}
-
-def elo_web_keres(kerdes: str, max_db: int = 8) -> list:
-    eredm = []
-    try:
-        qw = urllib.parse.quote(kerdes)
-        wh = "hu." + "wikipedia.org"
-        wurl = f"https://{wh}/w/api.php?action=query&list=search&srsearch={qw}&format=json&utf8=1"
-        wd = json.loads(urllib.request.urlopen(urllib.request.Request(wurl, headers={"User-Agent": "CL-AquaPipe/3.0"}), timeout=6).read().decode("utf-8"))
-        for sr in wd.get("query", {}).get("search", [])[:4]:
-            snip = re.sub(r"<.*?>", "", sr.get("snippet", ""))
-            eredm.append({"cim": f"Műszaki Tudástár: {sr.get('title', '')}", "leiras": snip, "ar": 0, "norma_ora": 1.0})
-    except Exception:
-        pass
-    try:
-        q = urllib.parse.quote(kerdes)
-        host = "news." + "google.com"
-        url = f"https://{host}/rss/search?q={q}&hl=hu&gl=HU&ceid=HU:hu"
-        root = ET.fromstring(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=6).read())
-        for item in root.findall(".//item")[:max_db]:
-            c = (item.findtext("title") or "").strip()
-            d = re.sub(r"<.*?>", "", item.findtext("description") or "").strip()
-            ar_m = re.search(r"(\d[\d\s\.]{1,8})\s*(Ft|HUF)", f"{c} {d}", re.IGNORECASE)
-            if c:
-                eredm.append({"cim": c, "leiras": d[:240], "ar": szam_tisztit(ar_m.group(1)) if ar_m else 0, "norma_ora": 1.0})
-    except Exception:
-        pass
-    return eredm
-
-def online_anyag_kereses(keresoszo: str) -> list:
-    return elo_web_keres(f"{keresoszo} ár Ft építőipar épületgépészet", max_db=8)
-
-def online_terc_kereses(munka_nev: str) -> list:
-    return elo_web_keres(f"TERC ETALON Építési normagyűjtemény {munka_nev} normaidő rezsióradíj", max_db=8)
-CSOMAGOK_INDEX = "dokumentum_csomagok.json"
 
 def uj_csomag_sorszam(sb, tipus: str = "PROJEKT") -> str:
     ev = datetime.now().year
@@ -175,7 +184,8 @@ def uj_csomag_sorszam(sb, tipus: str = "PROJEKT") -> str:
 def csomagok_betolt(sb) -> list:
     if os.path.exists(CSOMAGOK_INDEX):
         try:
-            return json.load(open(CSOMAGOK_INDEX, "r", encoding="utf-8"))
+            with open(CSOMAGOK_INDEX, "r", encoding="utf-8") as fp:
+                return json.load(fp)
         except Exception:
             pass
     try:
@@ -193,7 +203,11 @@ def csomagok_ment(sb, lista: list):
     with open(CSOMAGOK_INDEX, "w", encoding="utf-8") as fp:
         json.dump(lista, fp, ensure_ascii=False, indent=2)
     try:
-        sb.storage.from_(BUCKET_NEV).upload(f"rendszer/{CSOMAGOK_INDEX}", json.dumps(lista, ensure_ascii=False, indent=2).encode("utf-8"), {"x-upsert": "true"})
+        sb.storage.from_(BUCKET_NEV).upload(
+            f"rendszer/{CSOMAGOK_INDEX}",
+            json.dumps(lista, ensure_ascii=False, indent=2).encode("utf-8"),
+            {"x-upsert": "true"}
+        )
     except Exception:
         pass
 
@@ -223,7 +237,6 @@ ELOKESZITESI_MUNKAK = [
 
 def elo_web_keres(kerdes: str, max_db: int = 8) -> list:
     eredm = []
-    # 1. DuckDuckGo élő kereső API
     try:
         q_ddg = urllib.parse.quote(kerdes)
         d_url = f"https://duckduckgo.com{q_ddg}&format=json&no_html=1&skip_disambig=1"
@@ -235,7 +248,6 @@ def elo_web_keres(kerdes: str, max_db: int = 8) -> list:
                 eredm.append({"cim": rt["Text"][:70], "leiras": rt["Text"][:240], "ar": 0, "egyseg": "db"})
     except Exception:
         pass
-    # 2. Magyar Wikipedia műszaki tudástár
     try:
         qw = urllib.parse.quote(kerdes)
         wh = "hu." + "wikipedia.org"
@@ -246,7 +258,7 @@ def elo_web_keres(kerdes: str, max_db: int = 8) -> list:
             eredm.append({"cim": f"Műszaki adatbázis: {sr.get('title', '')}", "leiras": snip, "ar": 0, "egyseg": "db"})
     except Exception:
         pass
-    return eredm
+    return eredm[:max_db]
 
 def online_anyag_kereses(keresoszo: str) -> list:
     katalogus = [
@@ -297,4 +309,166 @@ def online_terc_kereses(munka_nev: str) -> list:
             talalatok.append({"cim": t["cim"], "leiras": f"TERC / Építési Normagyűjtemény | Egység: {t['egyseg']}", "ar": t["ar"], "egyseg": t["egyseg"]})
     talalatok.extend(elo_web_keres(f"TERC normaidő {munka_nev}", max_db=4))
     return talalatok
-{"id": "torzsadatbazis", "ikon": "🗄️", "nev": "TÖRZSADATBÁZIS (ÜGYFELEK)", "aktiv": True},
+def ugyfelek_betolt(sb) -> list:
+    if os.path.exists(UGYFELEK_FAJL):
+        try:
+            with open(UGYFELEK_FAJL, "r", encoding="utf-8") as fp:
+                return json.load(fp)
+        except Exception:
+            pass
+    try:
+        adat = sb.storage.from_(BUCKET_NEV).download(f"rendszer/{UGYFELEK_FAJL}")
+        if adat:
+            lista = json.loads(adat.decode("utf-8"))
+            with open(UGYFELEK_FAJL, "w", encoding="utf-8") as fp:
+                json.dump(lista, fp, ensure_ascii=False, indent=2)
+            return lista
+    except Exception:
+        pass
+    return []
+
+def ugyfelek_ment_lista(sb, lista: list):
+    with open(UGYFELEK_FAJL, "w", encoding="utf-8") as fp:
+        json.dump(lista, fp, ensure_ascii=False, indent=2)
+    try:
+        sb.storage.from_(BUCKET_NEV).upload(
+            f"rendszer/{UGYFELEK_FAJL}",
+            json.dumps(lista, ensure_ascii=False, indent=2).encode("utf-8"),
+            {"x-upsert": "true"}
+        )
+    except Exception:
+        pass
+
+def naptar_betolt(sb) -> list:
+    if os.path.exists(NAPTAR_FAJL):
+        try:
+            with open(NAPTAR_FAJL, "r", encoding="utf-8") as fp:
+                return json.load(fp)
+        except Exception:
+            pass
+    try:
+        adat = sb.storage.from_(BUCKET_NEV).download(f"rendszer/{NAPTAR_FAJL}")
+        if adat:
+            lista = json.loads(adat.decode("utf-8"))
+            with open(NAPTAR_FAJL, "w", encoding="utf-8") as fp:
+                json.dump(lista, fp, ensure_ascii=False, indent=2)
+            return lista
+    except Exception:
+        pass
+    return []
+
+def naptar_ment(sb, lista: list):
+    with open(NAPTAR_FAJL, "w", encoding="utf-8") as fp:
+        json.dump(lista, fp, ensure_ascii=False, indent=2)
+    try:
+        sb.storage.from_(BUCKET_NEV).upload(
+            f"rendszer/{NAPTAR_FAJL}",
+            json.dumps(lista, ensure_ascii=False, indent=2).encode("utf-8"),
+            {"x-upsert": "true"}
+        )
+    except Exception:
+        pass
+
+def gmail_betolt(sb) -> dict:
+    if os.path.exists(GMAIL_FAJL):
+        try:
+            with open(GMAIL_FAJL, "r", encoding="utf-8") as fp:
+                return json.load(fp)
+        except Exception:
+            pass
+    try:
+        adat = sb.storage.from_(BUCKET_NEV).download(f"rendszer/{GMAIL_FAJL}")
+        if adat:
+            d = json.loads(adat.decode("utf-8"))
+            with open(GMAIL_FAJL, "w", encoding="utf-8") as fp:
+                json.dump(d, fp, ensure_ascii=False, indent=2)
+            return d
+    except Exception:
+        pass
+    return {"email": "", "jelszo": ""}
+
+def gmail_ment(sb, cim: str, jelszo: str):
+    d = {"email": cim.strip(), "jelszo": re.sub(r"\s+", "", jelszo.strip())}
+    with open(GMAIL_FAJL, "w", encoding="utf-8") as fp:
+        json.dump(d, fp, ensure_ascii=False, indent=2)
+    try:
+        sb.storage.from_(BUCKET_NEV).upload(
+            f"rendszer/{GMAIL_FAJL}",
+            json.dumps(d, ensure_ascii=False, indent=2).encode("utf-8"),
+            {"x-upsert": "true"}
+        )
+    except Exception:
+        pass
+
+def kep_optimalizal(b: bytes) -> bytes:
+    try:
+        im = _PILImg.open(BytesIO(b)).convert("RGB")
+        im.thumbnail((1600, 1600))
+        out = BytesIO()
+        im.save(out, format="JPEG", quality=82, optimize=True)
+        return out.getvalue()
+    except Exception:
+        return b
+
+def biztonsagos_upload(sb, utvonal: str, adat: bytes, mime: str = "application/pdf"):
+    if mime.startswith("image/"):
+        adat = kep_optimalizal(adat)
+    for probalkozas in range(3):
+        try:
+            kliens = sb if probalkozas == 0 else get_sb()
+            return kliens.storage.from_(BUCKET_NEV).upload(utvonal, adat, {"content-type": mime, "x-upsert": "true"})
+        except Exception as e:
+            if probalkozas == 2:
+                raise e
+            time.sleep(0.8)
+
+def raktar_betolt(sb) -> list:
+    if os.path.exists(RAKTAR_FAJL):
+        try:
+            with open(RAKTAR_FAJL, "r", encoding="utf-8") as fp:
+                return json.load(fp)
+        except Exception:
+            pass
+    try:
+        adat = sb.storage.from_(BUCKET_NEV).download(f"rendszer/{RAKTAR_FAJL}")
+        if adat:
+            lista = json.loads(adat.decode("utf-8"))
+            with open(RAKTAR_FAJL, "w", encoding="utf-8") as fp:
+                json.dump(lista, fp, ensure_ascii=False, indent=2)
+            return lista
+    except Exception:
+        pass
+    return [
+        {"id": "r1", "nev": "1/2 colos Sarokszelep (króm, szűrős)", "egyseg": "db", "keszlet": 8, "min_keszlet": 4, "beszerzesi_ar": 2400},
+        {"id": "r2", "nev": "3/8 - 3/8 colos Flexibilis bekötőcső 50 cm", "egyseg": "db", "keszlet": 10, "min_keszlet": 5, "beszerzesi_ar": 1650},
+        {"id": "r3", "nev": "5 rétegű ötrétegű cső 20x2 mm", "egyseg": "fm", "keszlet": 45, "min_keszlet": 20, "beszerzesi_ar": 580},
+        {"id": "r4", "nev": "TH Press T-idom 20x20x20", "egyseg": "db", "keszlet": 12, "min_keszlet": 6, "beszerzesi_ar": 1950}
+    ]
+
+def raktar_ment(sb, lista: list):
+    with open(RAKTAR_FAJL, "w", encoding="utf-8") as fp:
+        json.dump(lista, fp, ensure_ascii=False, indent=2)
+    try:
+        sb.storage.from_(BUCKET_NEV).upload(
+            f"rendszer/{RAKTAR_FAJL}",
+            json.dumps(lista, ensure_ascii=False, indent=2).encode("utf-8"),
+            {"x-upsert": "true"}
+        )
+    except Exception:
+        pass
+
+def tel_nemzetkozi(tel: str) -> str:
+    szamok = "".join(c for c in str(tel) if c.isdigit())
+    if szamok.startswith("06"):
+        szamok = "36" + szamok[2:]
+    elif szamok.startswith("0036"):
+        szamok = "36" + szamok[4:]
+    return szamok
+
+def ertesito_szoveg(sablon_tipus: str, ugyfel_nev: str, cim: str = "", idosav: str = "", ceg_nev: str = "CL-AquaPipe", ceg_tel: str = "+36 30 657 5044") -> str:
+    nev = ugyfel_nev.strip() or "Ügyfelünk"
+    if sablon_tipus == "indulas":
+        return f"Tisztelt {nev}! {ceg_nev} vagyok. Elindultam a helyszínre ({cim}), várható érkezésem: {idosav}. Üdvözlettel: {ceg_nev} | {ceg_tel}"
+    elif sablon_tipus == "dokumentum":
+        return f"Tisztelt {nev}! Elkészült a hivatalos dokumentum / munkalap ({cim}). Kérdés esetén keressen bizalommal! Üdvözlettel: {ceg_nev} | {ceg_tel}"
+    return f"Tisztelt {nev}! Esedékessé vált az éves épületgépészeti karbantartás és rendszer-ellenőrzés ({cim}). Időpont-egyeztetéshez hívjon bizalommal! Üdvözlettel: {ceg_nev} | {ceg_tel}"

@@ -1,6 +1,4 @@
 streamlit
-pandas
-reportlab
-pymupdf
 supabase
+pymupdf
 pillow

@@ -1,9 +1,16 @@
+
 import io
 import os
 import fitz
 
 def jelolonegyzet(pipa: bool, szoveg: str) -> str:
     return f"[ X ]  {szoveg}" if pipa else f"[   ]  {szoveg}"
+
+def _biztonsagos_int(ertek) -> int:
+    try:
+        return int(float(str(ertek or 0).replace(" ", "").replace(",", ".")))
+    except Exception:
+        return 0
 
 def _get_font():
     for ut in [r"C:\Windows\Fonts\arial.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"]:
@@ -23,7 +30,7 @@ def _uj_oldal_fejlec(doc, cim: str, sorszam: str, datum: str, hivatkozas: str = 
 
     if os.path.exists("logo.png"):
         try:
-            page.insert_image(fitz.Rect(28, 12, 92, 74), filename="logo.png")
+            page.insert_image(fitz.Rect(28, 12, 92, 74), filename="logo.png", keep_proportion=True)
         except Exception:
             pass
 
@@ -77,11 +84,14 @@ def general_hivatalos_dokumentum(adat: dict) -> io.BytesIO:
     page.draw_rect(fitz.Rect(36, y, 290, y + 118), color=(0.04, 0.15, 0.27), fill=(0.96, 0.97, 0.99), width=1)
     page.draw_rect(fitz.Rect(305, y, 559, y + 118), color=(0.04, 0.15, 0.27), fill=(0.96, 0.97, 0.99), width=1)
 
+    szekhely = prof.get("szekhely") or prof.get("cim") or ""
+    nyilv = prof.get("nyilvantartasi_szam") or prof.get("evny") or ""
+
     page.insert_text((44, y + 15), "VÁLLALKOZÓ / KIVITELEZŐ ADATAI:", fontsize=9.5, fontname=fn, color=(0.04, 0.15, 0.27))
     v_sorok = [
         f"Név: {prof.get('cegnev', '')}",
-        f"Székhely: {prof.get('szekhely', '')}",
-        f"Adószám: {prof.get('adoszam', '')} | Nyilv.: {prof.get('nyilvantartasi_szam', '')}",
+        f"Székhely: {szekhely}",
+        f"Adószám: {prof.get('adoszam', '')} | Nyilv.: {nyilv}",
         f"Bankszámla: {prof.get('bankszamla', '')}",
         f"Felelős: {prof.get('felelos_nev', '')} ({prof.get('igazolvany_szam', '')})",
         f"Elérhetőség: {prof.get('telefon', '')} | {prof.get('email', '')}"
@@ -106,12 +116,10 @@ def general_hivatalos_dokumentum(adat: dict) -> io.BytesIO:
         my += 13
 
     y += 128
-    # Tevékenységi körök (négyzetek nélkül, hivatalos szövegként)
     szakma_txt = adat.get("szakma_blokk", "")
     if szakma_txt:
         page, y = _szoveg_blokk_ir(doc, page, fn, y, f"Vállalkozó tevékenységi körei: {szakma_txt}", fsize=8.5, szin=(0.04, 0.15, 0.27), labjegyzet=lab)
         y += 4
-
     # 2. TÉTELES KÖLTSÉGVETÉS / MUNKATÉTELEK (HA VANNAK)
     tetelek = adat.get("tetelek", [])
     if tetelek:
@@ -129,9 +137,11 @@ def general_hivatalos_dokumentum(adat: dict) -> io.BytesIO:
             page.insert_text((42, y + 10), str(it.get("Típus", ""))[:10], fontsize=8.5, fontname=fn)
             page.insert_text((105, y + 10), str(it.get("Megnevezés", ""))[:48], fontsize=8.5, fontname=fn)
             egys = str(it.get("Egység", "db"))
+            egyseg_ar = _biztonsagos_int(it.get("Egységár", 0))
+            osszesen_ar = _biztonsagos_int(it.get("Összesen", 0))
             page.insert_text((368, y + 10), f"{it.get('Mennyiség', 1)} {egys}"[:13], fontsize=8.0, fontname=fn)
-            page.insert_text((435, y + 10), f"{int(it.get('Egységár', 0)):,} Ft/{egys[:5]}".replace(",", " "), fontsize=7.8, fontname=fn)
-            page.insert_text((500, y + 10), f"{int(it.get('Összesen', 0)):,} Ft".replace(",", " "), fontsize=8.5, fontname=fn)
+            page.insert_text((435, y + 10), f"{egyseg_ar:,} Ft/{egys[:5]}".replace(",", " "), fontsize=7.8, fontname=fn)
+            page.insert_text((500, y + 10), f"{osszesen_ar:,} Ft".replace(",", " "), fontsize=8.5, fontname=fn)
             page.draw_line((36, y + 14), (559, y + 14), color=(0.88, 0.90, 0.92), width=0.6)
             y += 17
 
@@ -152,12 +162,12 @@ def general_hivatalos_dokumentum(adat: dict) -> io.BytesIO:
     y += 16
     if adat.get("ugyfel_alairas") and os.path.exists(adat["ugyfel_alairas"]):
         try:
-            page.insert_image(fitz.Rect(55, y, 215, y + 52), filename=adat["ugyfel_alairas"])
+            page.insert_image(fitz.Rect(55, y, 215, y + 52), filename=adat["ugyfel_alairas"], keep_proportion=True)
         except Exception:
             pass
     if adat.get("vallalkozo_alairas") and os.path.exists(adat["vallalkozo_alairas"]):
         try:
-            page.insert_image(fitz.Rect(365, y, 525, y + 52), filename=adat["vallalkozo_alairas"])
+            page.insert_image(fitz.Rect(365, y, 525, y + 52), filename=adat["vallalkozo_alairas"], keep_proportion=True)
         except Exception:
             pass
     y += 56
@@ -172,6 +182,7 @@ def general_hivatalos_dokumentum(adat: dict) -> io.BytesIO:
     doc.close()
     buf.seek(0)
     return buf
+
 def general_fotodokumentacio_pdf(adat: dict, fotok: list, fazis_cim: str = "HELYSZÍNI FOTÓDOKUMENTÁCIÓ") -> io.BytesIO:
     doc = fitz.open()
     sorszam = adat.get("sorszam", "")
@@ -189,7 +200,7 @@ def general_fotodokumentacio_pdf(adat: dict, fotok: list, fazis_cim: str = "HELY
         page.insert_text((36, y), f"{idx + 1}. {fk.get('nev', 'Helyszíni felvétel')}", fontsize=10, fontname=fn, color=(0.04, 0.15, 0.27))
         y += 8
         try:
-            page.insert_image(fitz.Rect(36, y, 360, y + 195), stream=fk["bytes"])
+            page.insert_image(fitz.Rect(36, y, 360, y + 195), stream=fk["bytes"], keep_proportion=True)
             y += 212
         except Exception:
             y += 18
