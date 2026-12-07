@@ -95,7 +95,17 @@ jobs:
               s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
               s.setUserAgentString("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36");
 
-              w.setWebViewClient(new WebViewClient());
+              w.setWebViewClient(new WebViewClient() {
+                @Override
+                public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                  String url = request.getUrl().toString();
+                  if (url.startsWith("tel:") || url.startsWith("sms:") || url.startsWith("mailto:") || url.contains("wa.me") || url.contains("maps")) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) {}
+                    return true;
+                  }
+                  return false;
+                }
+              });
               w.setWebChromeClient(new WebChromeClient() {
                 @Override
                 public void onPermissionRequest(PermissionRequest request) {
