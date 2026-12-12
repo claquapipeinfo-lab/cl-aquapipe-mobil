@@ -1,0 +1,61 @@
+{
+  "ervenyesseg": [
+    "15 nap",
+    "30 nap",
+    "8 nap",
+    "60 nap"
+  ],
+  "munkafazisok": [
+    "Egységes kivitelezés",
+    "I. FÁZIS – Előzetes állapotfelmérés, konzolgyártás és statikai stabilizálás",
+    "II. FÁZIS – Egyedi szerkezet gyártása, fő kivitelezés és üzembe helyezés",
+    "III. FÁZIS – Utólagos helyreállítás, próbaüzem és átadás"
+  ],
+  "strategia_sablonok": [
+    "Folyamatos üzem melletti szakaszos kiváltás előzetes tehermentesítéssel",
+    "Azonnali hibaelhárítási és szerkezet-megerősítési beavatkozás",
+    "Korszerűsítés, felújítás",
+    "Új rendszer kialakítása",
+    "Többlépcsős üzembiztonsági kivitelezés (előzetes statikai rögzítés + ütemezett üzemszüneti fő szerelés)"
+  ],
+  "statikai_parameterek": [
+    {
+      "param": "1. Meglévő csőtest / szerkezet önsúlya",
+      "alapadat": "Teljes függőleges szakasz + tetőtéri kiszellőzés (≈ 30,0 fm; DN140 Eternit)",
+      "ertek": "≈ 192 kg"
+    },
+    {
+      "param": "2. Tokos kötőidomok és ágidomok súlya",
+      "alapadat": "Szintenkénti tokok, tömítések és lakásbekötő ágidomok (+18% szerelvénypótlék)",
+      "ertek": "≈ 35 kg"
+    },
+    {
+      "param": "3. Belső lerakódások többletsúlya",
+      "alapadat": "Cső belső falán lerakódott vízkő, húgykő és csatornasár (3–5 mm)",
+      "ertek": "≈ 68 kg"
+    },
+    {
+      "param": "4. Normál üzemi vízhasználat + dinamikus ütés",
+      "alapadat": "Csúcsidős egyidejű vízhasználatkor lezúduló szennyvíz dinamikus ütőereje",
+      "ertek": "+ 80–110 kg"
+    },
+    {
+      "param": "5. Esetleges dugulás / visszaduzzadás többletterhe",
+      "alapadat": "Vészhelyzeti elzáródás esetén feltelő vízoszlop többletterhe szintenként",
+      "ertek": "+ 33,2 kg / emelet"
+    },
+    {
+      "param": "Tervezési méretezési terhelés (γ = 1,6–2,0 biztonsági tényezővel)",
+      "alapadat": "Összesített statikai és dinamikai méretezési határérték",
+      "ertek": "min. 650–800 kg"
+    }
+  ],
+  "vallalasi_pipak": [
+    "Kétfázisú ütemezés és lakossági tájékoztatás: Az I. fázis strang lezárása nélkül, a II. fázis előre meghirdetett 8 órás üzemszünetben zajlik (72 órás előzetes értesítéssel).",
+    "Hozzáférés biztosítása: A Megrendelő biztosítja a zavartalan bejutást az érintett szerelőaknákhoz és pincei/alagsori helyiségekhez.",
+    "Rejtett szerkezeti eltérések: Előre nem látható födémáttörési vagy alapvezetéki sérülés többletmunkája azonnali helyszíni egyeztetéssel kerül elszámolásra.",
+    "Jótállás és felelősségbiztosítás: A kivitelező a jogszabály szerinti jótállást vállalja, és érvényes szakmai felelősségbiztosítással rendelkezik.",
+    "Veszélyes hulladék kezelése: A kitermelt azbesztcement (Eternit) elemek légmentes csomagolásban, engedélyezett lerakóhelyen átvételi igazolással kerülnek leadásra.",
+    "Egyéb"
+  ]
+}

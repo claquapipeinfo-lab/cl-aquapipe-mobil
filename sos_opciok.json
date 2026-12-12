@@ -1,0 +1,115 @@
+{
+  "ingatlan": [
+    "Családi ház",
+    "Társasházi lakás",
+    "Üzlethelyiség / Iroda",
+    "Ipari / Telephely"
+  ],
+  "fizetes": [
+    "Készpénz",
+    "Azonnali átutalás",
+    "Bankkártya / POS",
+    "Átutalás (8 nap)"
+  ],
+  "hibak_viz": [
+    [
+      "csotores_fal",
+      "Csőtörés falban / aljzatban",
+      false
+    ],
+    [
+      "flexibilis_cso",
+      "Flexibilis bekötőcső szakadás",
+      false
+    ],
+    [
+      "elzaro_hiba",
+      "Főelzáró / sarokszelep hiba",
+      false
+    ],
+    [
+      "bojler_folyas",
+      "Bojler / tároló meghibásodás",
+      false
+    ],
+    [
+      "futes_szivargas",
+      "Fűtési rendszer / kazán szivárgás",
+      false
+    ],
+    [
+      "fagykar",
+      "Fagykár miatti vezetéksérülés",
+      false
+    ]
+  ],
+  "hibak_dugulas": [
+    [
+      "dugulas_mosogato",
+      "Mosogató / padlóösszefolyó dugulás",
+      false
+    ],
+    [
+      "dugulas_wc",
+      "WC / főstrang dugulás",
+      false
+    ],
+    [
+      "gepi_spiral",
+      "Gépi spirálos duguláselhárítás",
+      false
+    ],
+    [
+      "magasnyomasu",
+      "Magasnyomású (WOMA) mosatás",
+      false
+    ],
+    [
+      "elontes_elharitas",
+      "Elöntés / vízmentesítés elvégezve",
+      false
+    ],
+    [
+      "egyedi_hd_6_8402",
+      "Lefolyó mosatás - normál",
+      true
+    ],
+    [
+      "egyedi_hd_7_3682",
+      "Csatornamosás - magasnyomású",
+      true
+    ]
+  ],
+  "hibak_karmentes": [
+    [
+      "azonnali_elzaras",
+      "Azonnali elzárás & nyomásmentesítés",
+      true
+    ],
+    [
+      "szakaszolas",
+      "Hibás szakasz kizárása / szakaszolás",
+      false
+    ],
+    [
+      "ideiglenes",
+      "Ideiglenes kármentő javítás",
+      true
+    ],
+    [
+      "vegleges_javitas",
+      "Végleges műszaki helyreállítás",
+      true
+    ],
+    [
+      "nyomasproba_ok",
+      "Üzemi nyomáspróba megfelelt",
+      true
+    ],
+    [
+      "biztosito_dok",
+      "Lakásbiztosítói kárrendezési igazolás",
+      true
+    ]
+  ]
+}

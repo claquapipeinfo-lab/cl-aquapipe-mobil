@@ -1,4 +1,7 @@
 streamlit
 supabase
+fpdf2
 pymupdf
-pillow
+Pillow
+requests
+httpx

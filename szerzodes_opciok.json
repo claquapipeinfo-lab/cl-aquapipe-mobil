@@ -1,0 +1,23 @@
+{
+  "munkaterulet": [
+    "A Megrendelő a munkavégzés helyszínét munkavégzésre alkalmas, tiszta és akadálymentes állapotban átadja.",
+    "A kivitelezéshez szükséges ivóvíz- és 230V-os elektromos vételezési lehetőséget a Megrendelő térítésmentesen biztosítja.",
+    "A bontási és szerelési munkákból származó építési törmelék elszállítása külön megállapodás tárgyát képezi.",
+    "A Vállalkozó a munkaterület tisztaságát és rendjét a kivitelezés teljes időtartama alatt megőrzi.",
+    "Amennyiben a munkaterület átadása a Megrendelő érdekkörében késik, a kivitelezési határidő a késedelem napjaival meghosszabbodik."
+  ],
+  "penzugyi": [
+    "A vállalkozói díj az alap-árajánlatban rögzített anyag- és kivitelezési költségeket tartalmazza.",
+    "A kivitelezés során felmerülő, az alap-árajánlatban nem szereplő pótmunkák elvégzésére kizárólag írásos Pótmunka-megrendelő alapján kerülhet sor.",
+    "A beépített épületgépészeti anyagok a vételár teljes kiegyenlítéséig a Vállalkozó tulajdonát képezik (tulajdonjog-fenntartás).",
+    "Fizetési késedelem esetén a Vállalkozó a Ptk. szerinti törvényes késedelmi kamat felszámítására jogosult.",
+    "A végszámla kiállításának alapja a felek által aláírt Műszaki Átadás-Átvételi Jegyzőkönyv."
+  ],
+  "garancia": [
+    "A Vállalkozó az elvégzett szakszerű kivitelezésre a hatályos jogszabályok (181/2003. Korm. rend. és Ptk. 6:159. §) szerinti jótállást és kellékszavatosságot vállal.",
+    "A garancia kizárólag rendeltetésszerű használat és az előírt időszakos karbantartások elvégzése esetén érvényes.",
+    "A garancia nem terjed ki a harmadik fél által végzett utólagos beavatkozásból, fagykárból vagy vízkövesedésből eredő meghibásodásokra.",
+    "A Megrendelő által biztosított (hozott) anyagok minőségi hibáiból eredő meghibásodásokért a Vállalkozó felelősséget nem vállal.",
+    "Az elkészült nyomáspróba és műszaki átadás után a rendszer üzembe helyezettnek és hibamentesen átadottnak minősül."
+  ]
+}
