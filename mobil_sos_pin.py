@@ -1,6 +1,7 @@
 import json, urllib.parse
 from datetime import datetime
 import streamlit as st
+import streamlit.components.v1 as components
 import kozos_motor as km
 
 def _sos_es_pin(sb):
@@ -9,11 +10,15 @@ def _sos_es_pin(sb):
     if qp.get("sos_panel") == "1": st.session_state["aktiv_oldal"] = "bejovo_sos_panel"
     tok = (_adm.get("pin_hash") or km.ALAP_PIN_HASH)[:16]
     if qp.get("auth_token") == tok: st.session_state["mobil_pin_ok"] = True
-    if not st.session_state.get("mobil_pin_ok", False):
+    if st.session_state.get("mobil_pin_ok", False):
+        components.html(f"<script>try{{localStorage.setItem('cl_aq_tok','{tok}');}}catch(e){{}}</script>", height=0)
+    else:
+        components.html(f"<script>try{{var t=localStorage.getItem('cl_aq_tok');if(t==='{tok}'){{var u=new URL(window.parent.location.href);if(u.searchParams.get('auth_token')!==t){{u.searchParams.set('auth_token',t);window.parent.location.replace(u.toString());}}}}}}catch(e){{}}</script>", height=0)
         st.subheader("🔐 CL-AquaPipe Mobil Belépés")
         bp = st.text_input("PIN-kód:", type="password", key="mob_login_pin")
         if st.button("🔓 Belépés", type="primary", use_container_width=True, key="mob_login_btn"):
-            if km.pin_ellenoriz(bp, _adm): st.session_state["mobil_pin_ok"] = True; st.query_params["auth_token"] = tok; st.rerun()
+            if km.pin_ellenoriz(bp, _adm):
+                st.session_state["mobil_pin_ok"] = True; st.query_params["auth_token"] = tok; st.rerun()
             else: st.error("❌ Hibás PIN-kód!")
         st.stop()
     try:

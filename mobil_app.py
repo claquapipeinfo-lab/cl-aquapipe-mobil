@@ -13,36 +13,12 @@ st.set_page_config(page_title="CL-AquaPipe Központi Elérőegység", page_icon=
 sb = km.get_sb()
 
 # --- 1. INDÍTÓ INTRO VIDEÓ ---
-if "intro_lejatszva" not in st.session_state:
-    st.session_state.intro_lejatszva = False
-
-if not st.session_state.intro_lejatszva and os.path.exists(r"C:\CL-AquaPipe_Rendszer\static\intro_fullhd.mp4"):
-    st.markdown("""<style>
-    header, footer, #MainMenu, [data-testid="stToolbar"] { display: none !important; }
-    .stApp { background-color: #000000 !important; }
-    .block-container { padding: 0 !important; max-width: 100% !important; }
-    </style>""", unsafe_allow_html=True)
-    components.html("""
-    <style>html, body { margin:0; padding:0; width:90%; height:90%; background:#000; overflow:hidden; }</style>
-    <video id="iv" autoplay playsinline style="position:fixed;top:0;left:0;width:100vw;height:100vh;object-fit:cover;">
-      <source src="/app/static/intro_fullhd.mp4" type="video/mp4">
-    </video>
-    <script>
-      const v = document.getElementById('iv');
-      function tovabb() {
-        const bs = window.parent.document.querySelectorAll('button');
-        for (let i = 0; i < bs.length; i++) {
-          if (bs[i].innerText.includes('TOVÁBB')) { bs[i].click(); break; }
-        }
-      }
-      v.onended = tovabb;
-      v.play().catch(() => { v.muted = true; v.play(); });
-      setTimeout(tovabb, 14000);
-    </script>
-    """, height=820)
-    if st.button("⏭️ TOVÁBB A KÖZPONTI ELÉRŐEGYSÉGHEZ ➡️", type="primary", use_container_width=True):
-        st.session_state.intro_lejatszva = True
-        st.rerun()
+if st.query_params.get("intro_ok") == "1": st.session_state.intro_lejatszva = True
+if not st.session_state.get("intro_lejatszva", False) and os.path.exists("intro_fullhd.mp4"):
+    _vb64 = base64.b64encode(open("intro_fullhd.mp4","rb").read()).decode("ascii")
+    components.html(f"<video id='iv' autoplay muted playsinline style='width:100%;border-radius:12px;'><source src='data:video/mp4;base64,{_vb64}' type='video/mp4'></video><script>function go(){{try{{var u=new URL(window.parent.location.href);u.searchParams.set('intro_ok','1');window.parent.location.replace(u.toString());}}catch(e){{}}}}document.getElementById('iv').onended=go;setTimeout(go,8500);</script>", height=420)
+    if st.button("⏭️ BELÉPÉS A RENDSZERBE", type="primary", use_container_width=True, key="mob_intro_go"):
+        st.session_state.intro_lejatszva = True; st.query_params["intro_ok"] = "1"; st.rerun()
     st.stop()
 
 _bg_css = ""
@@ -206,6 +182,7 @@ for _uj_cs in [
 if "aktiv_oldal" not in st.session_state:
     st.session_state["aktiv_oldal"] = "fooldal"
 
+msp._sos_es_pin(sb)
 # HA MÉG NINCS KITÖLTVE A VÁLLALKOZÓI PROFIL -> KÖTELEZŐ ELSŐ INDÍTÁSI PROFILVARÁZSLÓ
 if not st.session_state["profil"].get("beallitva") or not st.session_state["profil"].get("cegnev"):
     vallalkozoi_profil_urlap(st.session_state["profil"], elso_inditas=True)
@@ -214,7 +191,6 @@ if not st.session_state["profil"].get("beallitva") or not st.session_state["prof
 # ==============================================================================
 # KEZDŐLAP (ADMIN ÁLTAL TESTRESZABHATÓ CSEMPE-ELRENDEZÉSSEL)
 # ==============================================================================
-msp._sos_es_pin(sb)
 if st.session_state["aktiv_oldal"] == "fooldal":
     st.session_state["pin_feloldva"] = False
     prof = st.session_state["profil"]
