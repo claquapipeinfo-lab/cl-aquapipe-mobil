@@ -5,3 +5,5 @@ pymupdf
 Pillow
 requests
 httpx
+
+qrcode[pil]
