@@ -13,13 +13,10 @@ st.set_page_config(page_title="CL-AquaPipe Központi Elérőegység", page_icon=
 sb = km.get_sb()
 
 # --- 1. INDÍTÓ INTRO VIDEÓ ---
-if st.query_params.get("intro_ok") == "1": st.session_state.intro_lejatszva = True
 if not st.session_state.get("intro_lejatszva", False) and os.path.exists("intro_fullhd.mp4"):
-    st.markdown("<meta http-equiv='refresh' content='9;url=?intro_ok=1'>", unsafe_allow_html=True)
-    st.video("intro_fullhd.mp4", autoplay=True, muted=True)
-    if st.button("⏭️ BELÉPÉS A RENDSZERBE", type="primary", use_container_width=True, key="mob_intro_go"):
-        st.session_state.intro_lejatszva = True; st.query_params["intro_ok"] = "1"; st.rerun()
-    st.stop()
+    st.session_state.intro_lejatszva = True
+    with st.expander("🎬 CL-AquaPipe Intro Videó (Kattints a bezáráshoz)", expanded=True):
+        st.video("intro_fullhd.mp4", autoplay=True, muted=True)
 
 _bg_css = ""
 if os.path.exists("logo.png"):
