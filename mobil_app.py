@@ -15,8 +15,8 @@ sb = km.get_sb()
 # --- 1. INDÍTÓ INTRO VIDEÓ ---
 if st.query_params.get("intro_ok") == "1": st.session_state.intro_lejatszva = True
 if not st.session_state.get("intro_lejatszva", False) and os.path.exists("intro_fullhd.mp4"):
-    _vb64 = base64.b64encode(open("intro_fullhd.mp4","rb").read()).decode("ascii")
-    components.html(f"<video id='iv' autoplay muted playsinline style='width:100%;border-radius:12px;'><source src='data:video/mp4;base64,{_vb64}' type='video/mp4'></video><script>function go(){{try{{var u=new URL(window.parent.location.href);u.searchParams.set('intro_ok','1');window.parent.location.replace(u.toString());}}catch(e){{}}}}document.getElementById('iv').onended=go;setTimeout(go,8500);</script>", height=420)
+    st.markdown("<meta http-equiv='refresh' content='9;url=?intro_ok=1'>", unsafe_allow_html=True)
+    st.video("intro_fullhd.mp4", autoplay=True, muted=True)
     if st.button("⏭️ BELÉPÉS A RENDSZERBE", type="primary", use_container_width=True, key="mob_intro_go"):
         st.session_state.intro_lejatszva = True; st.query_params["intro_ok"] = "1"; st.rerun()
     st.stop()
