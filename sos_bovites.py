@@ -75,7 +75,7 @@ def sos_nav_gombok(su, oldal_idx, kov_idx, kihagy_callback=None):
     g1, g2, g3 = st.columns(3)
     if g1.button("💾 Oldal mentése", key=f"sos_ment_{oldal_idx}", use_container_width=True):
         su["rogzitett_oldalak"].add(oldal_idx)
-        st.success(f"✅ {oldal_idx + 1}. oldal adatai mentve a munkalapba!")
+        st.toast(f"{oldal_idx + 1}. oldal mentése és rögzítése kész!", icon="✅"); st.success(f"✅ {oldal_idx + 1}. oldal adatai mentve a munkalapba!")
     if g2.button("➡️ Tovább", key=f"sos_tovabb_{oldal_idx}", type="primary", use_container_width=True):
         su["rogzitett_oldalak"].add(oldal_idx)
         if kov_idx is not None: su["lepes"] = kov_idx

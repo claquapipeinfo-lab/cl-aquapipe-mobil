@@ -9,16 +9,16 @@ import fitz
 st.set_page_config(page_title="CL-AquaPipe Mobil", page_icon="logo.png" if os.path.exists("logo.png") else "📱", layout="centered")
 _manifest = {"name": "CL-AquaPipe Mobil", "short_name": "CL-AquaPipe", "start_url": ".", "display": "standalone", "background_color": "#0B2545", "theme_color": "#0B2545"}
 _m_b64 = base64.b64encode(json.dumps(_manifest).encode("utf-8")).decode("utf-8")
-st.markdown('<style>.stApp { background-color: #0B2545 !important; color: #FFFFFF !important; } div[data-testid="stToolbar"], [data-testid="manage-app-button"], button[data-testid="manage-app-button"], [data-testid="stAppDeployButton"], div[class*="viewerBadge"], div[class*="StatusWidget"], div[class*="_container_"], div[class*="_profileContainer_"], a[href*="share.streamlit.io"], footer, #MainMenu, header[data-testid="stHeader"] { display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; height: 0 !important; width: 0 !important; } .block-container { padding: calc(env(safe-area-inset-top, 28px) + 1.0rem) 0.8rem 3rem 0.8rem !important; max-width: 760px !important; } .stButton > button, .stDownloadButton > button { background-color: #FFFFFF !important; color: #0B2545 !important; border: 2px solid #D4AF37 !important; border-radius: 10px !important; font-weight: 800 !important; min-height: 46px !important; font-size: 15px !important; } .stButton > button[kind="primary"] { background-color: #D4AF37 !important; color: #0B2545 !important; } input, textarea, select { background-color: #FFFFFF !important; color: #0B2545 !important; font-weight: 600 !important; } label, label p, [data-testid="stWidgetLabel"], [data-testid="stWidgetLabel"] p, .stApp p, .stApp span, .stApp label, [data-testid="stMarkdownContainer"] p, [data-testid="stMarkdownContainer"] li, div[data-testid="stRadio"] label *, div[data-testid="stCheckbox"] label *, div[data-testid="stExpander"] summary *, button[data-baseweb="tab"] * { color: #FFFFFF !important; -webkit-text-fill-color: #FFFFFF !important; } div[data-testid="stRadio"] > div[role="radiogroup"] > label, button[data-baseweb="tab"], div[data-testid="stExpander"] details > summary { background-color: rgba(11, 37, 69, 0.94) !important; border: 1.5px solid #D4AF37 !important; border-radius: 9px !important; } input, textarea, select, .stButton > button *, .stDownloadButton > button *, div[data-baseweb="select"] > div, div[data-baseweb="select"] input, div[data-baseweb="base-input"] input, div[data-baseweb="base-input"] textarea { color: #0B2545 !important; -webkit-text-fill-color: #0B2545 !important; }</style>', unsafe_allow_html=True)
-
+st.markdown('<style>.stApp { background-color: #0B2545 !important; color: #FFFFFF !important; } div[data-testid="stToolbar"], [data-testid="manage-app-button"], button[data-testid="manage-app-button"], [data-testid="stAppDeployButton"], div[class*="viewerBadge"], div[class*="StatusWidget"], footer, #MainMenu, header[data-testid="stHeader"] { display: none !important; visibility: hidden !important; } .block-container { padding: calc(env(safe-area-inset-top, 28px) + 1.0rem) 0.8rem 3rem 0.8rem !important; max-width: 760px !important; } .stButton > button, .stDownloadButton > button { background-color: #FFFFFF !important; color: #0B2545 !important; border: 2px solid #D4AF37 !important; border-radius: 10px !important; font-weight: 800 !important; min-height: 46px !important; font-size: 15px !important; } .stButton > button[kind="primary"] { background-color: #D4AF37 !important; color: #0B2545 !important; } input, textarea, select { background-color: #FFFFFF !important; color: #0B2545 !important; font-weight: 600 !important; } label, label p, [data-testid="stWidgetLabel"], [data-testid="stWidgetLabel"] p, .stApp p, .stApp span, .stApp label, [data-testid="stMarkdownContainer"] p, [data-testid="stMarkdownContainer"] li, div[data-testid="stRadio"] label *, div[data-testid="stCheckbox"] label *, div[data-testid="stExpander"] summary *, button[data-baseweb="tab"] * { color: #FFFFFF !important; -webkit-text-fill-color: #FFFFFF !important; } div[data-testid="stRadio"] > div[role="radiogroup"] > label, button[data-baseweb="tab"], div[data-testid="stExpander"] details > summary { background-color: rgba(11, 37, 69, 0.94) !important; border: 1.5px solid #D4AF37 !important; border-radius: 9px !important; } input, textarea, select, .stButton > button *, .stDownloadButton > button *, div[data-baseweb="select"] > div, div[data-baseweb="select"] input, div[data-baseweb="base-input"] input, div[data-baseweb="base-input"] textarea { color: #0B2545 !important; -webkit-text-fill-color: #0B2545 !important; }</style>', unsafe_allow_html=True)
+if st.session_state.get("toast_msg"): st.toast(st.session_state.pop("toast_msg"), icon="✅")
 def alairo_panel(aria_n, btn_k, state_k):
-    h = '<div style="border:2px solid #D4AF37;border-radius:10px;background:#FFF;padding:6px"><canvas id="pad" width="400" height="140" style="width:100%;height:140px;touch-action:none"></canvas><button type="button" onclick="var d=document.getElementById(\'pad\').toDataURL(\'image/png\');var t=window.parent.document.querySelectorAll(\'textarea\');for(var i=0;i<t.length;i++)if(t[i].getAttribute(\'aria-label\')===\'ARIA\'){t[i].focus();Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype,\'value\').set.call(t[i],d);t[i].dispatchEvent(new Event(\'input\',{bubbles:true}));t[i].dispatchEvent(new Event(\'change\',{bubbles:true}));t[i].blur();break;}setTimeout(function(){var bs=window.parent.document.querySelectorAll(\'button\');for(var j=0;j<bs.length;j++)if(bs[j].innerText.includes(\'Aláírás rögzítése\')){bs[j].click();break;}},250);" style="width:100%;padding:9px;background:#0B2545;color:#D4AF37;font-weight:bold;border:none;border-radius:8px">✍️ Aláírás rögzítése</button></div><script>var c=document.getElementById(\'pad\'),x=c.getContext(\'2d\'),r=false;x.lineWidth=3;c.ontouchstart=c.onmousedown=e=>>{e.preventDefault();r=true;var b=c.getBoundingClientRect(),t=e.touches?e.touches[0]:e;x.beginPath();x.moveTo((t.clientX-b.left)*(c.width/b.width),(t.clientY-b.top)*(c.height/b.height));};c.ontouchmove=c.onmousemove=e=>>{if(!r)return;e.preventDefault();var b=c.getBoundingClientRect(),t=e.touches?e.touches[0]:e;x.lineTo((t.clientX-b.left)*(c.width/b.width),(t.clientY-b.top)*(c.height/b.height));x.stroke();};c.ontouchend=c.onmouseup=()= r=false;</script>'.replace("ARIA", aria_n)
-    components.html(h, height=200)
+    h = '<div style="border:2px solid #D4AF37;border-radius:10px;background:#FFF;padding:6px;text-align:center"><canvas id="pad" width="400" height="140" style="width:100%;height:140px;touch-action:none;border-bottom:1px dashed #ccc"></canvas><div style="margin-top:6px;display:flex;gap:8px"><button type="button" onclick="ctx.clearRect(0,0,c.width,c.height)" style="flex:1;padding:8px;border-radius:8px;border:1px solid #0B2545;background:#f0f0f0;font-weight:bold">🗑️ Törlés</button><button type="button" onclick="ment()" style="flex:2;padding:8px;border-radius:8px;border:none;background:#D4AF37;color:#0B2545;font-weight:bold">✍️ Kész, rögzítés</button></div></div><script>var c=document.getElementById("pad"),ctx=c.getContext("2d"),d=false;ctx.lineWidth=3;ctx.lineCap="round";ctx.strokeStyle="#0B2545";function pos(e){var r=c.getBoundingClientRect(),t=e.touches?e.touches[0]:e;return{x:(t.clientX-r.left)*(c.width/r.width),y:(t.clientY-r.top)*(c.height/r.height)}}function st(e){e.preventDefault();d=true;var p=pos(e);ctx.beginPath();ctx.moveTo(p.x,p.y)}function mv(e){if(!d)return;e.preventDefault();var p=pos(e);ctx.lineTo(p.x,p.y);ctx.stroke()}function en(){d=false}c.addEventListener("touchstart",st,{passive:false});c.addEventListener("touchmove",mv,{passive:false});c.addEventListener("touchend",en);c.addEventListener("mousedown",st);c.addEventListener("mousemove",mv);c.addEventListener("mouseup",en);function ment(){var u=c.toDataURL("image/png"),ts=window.parent.document.querySelectorAll("textarea");for(var i=0;i<ts.length;i++)if(ts[i].getAttribute("aria-label")==="ARIA_PLACEHOLDER"){ts[i].focus();Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype,"value").set.call(ts[i],u);ts[i].dispatchEvent(new Event("input",{bubbles:true}));ts[i].dispatchEvent(new Event("change",{bubbles:true}));break;}setTimeout(function(){var bs=window.parent.document.querySelectorAll("button");for(var j=0;j<bs.length;j++)if(bs[j].innerText.includes("Aláírás rögzítése")){bs[j].click();break;}},250);}</script>'.replace("ARIA_PLACEHOLDER", aria_n)
+    components.html(h, height=215)
     st.button("📥 Aláírás rögzítése a PDF-re", key=btn_k)
     b64 = st.text_area(aria_n, height=1, label_visibility="collapsed")
     if b64 and b64.startswith("data:image/png;base64,") and st.session_state.get(state_k) != b64:
         open("ugyfel_alairas_akt.png", "wb").write(base64.b64decode(b64.split(",")[1]))
-        st.session_state[state_k] = b64; st.rerun()
+        st.session_state[state_k] = b64; st.session_state["toast_msg"] = "Aláírás rögzítve a dokumentumra!"; st.rerun()
     if os.path.exists("ugyfel_alairas_akt.png"): st.success("✅ Aláírás rögzítve!")
 if "mob_init_sync" not in st.session_state:
     for _cf in ["vallalkozoi_profil.json", "dokumentum_csomagok.json", "ugyfelek_helyi.json", "naptar_adatok.json", "raktar_keszlet.json", "szerzodes_opciok.json", "ajanlat_opciok.json", "sos_opciok.json"]:
@@ -34,14 +34,59 @@ if "mob_kosar" not in st.session_state:
     st.session_state["mob_kosar"] = []
 
 st.markdown(f"<div style='text-align:center;padding:8px;border-bottom:2px solid #D4AF37;margin-bottom:10px;'><h3 style='color:#D4AF37;margin:0;'>📱 {profil.get('cegnev', 'CL-AquaPipe')}</h3><div style='color:#FFFFFF;font-size:12px;'>Mobil Terepi Központ (PC ↔ Mobil Élő Szinkron)</div></div>", unsafe_allow_html=True)
-c_s1, c_s2 = st.columns(2)
-if c_s1.button("🏠 Főmenü", use_container_width=True):
-    st.session_state["aktiv_oldal"] = "fooldal"
-    st.rerun()
+if "admin_sema" not in st.session_state: st.session_state["admin_sema"] = km.admin_sema_betolt(sb)
+_adm = st.session_state["admin_sema"]
+def _lbl(k, alap): return _adm.get("cimkek", {}).get(k, alap)
+c_s1, c_s2, c_s3 = st.columns(3)
+if c_s1.button(_lbl("btn_fomenu", "🏠 Főmenü"), use_container_width=True):
+    st.session_state["aktiv_oldal"] = "fooldal"; st.rerun()
+if c_s2.button(_lbl("btn_szinkron", "🔄 Szinkron"), use_container_width=True):
+    for f in ["vallalkozoi_profil.json", "dokumentum_csomagok.json", "ugyfelek_helyi.json", "naptar_adatok.json", "raktar_keszlet.json", "szerzodes_opciok.json", "admin_beallitasok.json"]:
+        if os.path.exists(f): os.remove(f)
+    st.session_state["profil"] = km.profil_betolt(sb); st.session_state["admin_sema"] = km.admin_sema_betolt(sb)
+    st.session_state["toast_msg"] = "A mentés és a szinkronizálás kész!"; st.rerun()
+if c_s3.button("⚙️ Admin", use_container_width=True):
+    st.session_state["admin_panel_nyitva"] = not st.session_state.get("admin_panel_nyitva", False); st.rerun()
+if st.session_state.get("admin_panel_nyitva"):
+    with st.container(border=True):
+        st.markdown("### ⚙️ Adminisztrátori Szerkesztő Felület")
+        if not st.session_state.get("admin_auth"):
+            ap = st.text_input("Admin PIN-kód:", type="password", key="adm_pin_in")
+            if st.button("🔓 Feloldás", key="adm_unlock"):
+                if ap == "2026": st.session_state["admin_auth"] = True; st.rerun()
+                else: st.error("Hibás PIN-kód!")
+        else:
+            at1, at2, at3 = st.tabs(["✏️ Címkék", "📸 Fotó Sablonok", "📋 Opciók"])
+            with at1:
+                ck_map = {"btn_fomenu": "Főmenü gomb", "btn_szinkron": "Szinkron gomb", "m3_cim": "Fotók fül címe"}
+                vk = st.selectbox("Elem:", list(ck_map.keys()), format_func=lambda x: ck_map[x])
+                uj_v = st.text_input("Új felirat:", value=_adm.get("cimkek", {}).get(vk, ""))
+                if st.button("💾 Mentés", key="adm_save_lbl", type="primary"):
+                    _adm.setdefault("cimkek", {})[vk] = uj_v.strip()
+                    km.admin_sema_ment(sb, _adm); st.session_state["toast_msg"] = "Felirat mentése kész!"; st.rerun()
+            with at2:
+                st.write("Sablonok:", ", ".join(_adm.get("foto_sablonok", [])))
+                uj_fs = st.text_input("Új fotó sablon:", key="adm_new_fs")
+                if st.button("➕ Hozzáadás", key="adm_add_fs", type="primary") and uj_fs.strip():
+                    if uj_fs.strip() not in _adm.setdefault("foto_sablonok", []): _adm["foto_sablonok"].append(uj_fs.strip())
+                    km.admin_sema_ment(sb, _adm); st.session_state["toast_msg"] = "Fotó sablon mentése kész!"; st.rerun()
+            with at3:
+                of_map = {"ajanlat_opciok.json": "Fődokumentum", "sos_opciok.json": "SOS", "szerzodes_opciok.json": "Szerződés"}
+                vof = st.selectbox("Modul:", list(of_map.keys()), format_func=lambda x: of_map[x])
+                op_d = km.opcio_fajl_betolt(sb, vof)
+                if op_d:
+                    vkat = st.selectbox("Kategória:", list(op_d.keys()))
+                    uj_op = st.text_input("Új opció:", key="adm_new_op")
+                    if st.button("➕ Opció mentése", key="adm_add_op", type="primary") and uj_op.strip():
+                        if isinstance(op_d.get(vkat), list) and uj_op.strip() not in op_d[vkat]:
+                            op_d[vkat].append(uj_op.strip()); km.opcio_fajl_ment(sb, vof, op_d)
+                            st.session_state["toast_msg"] = "Új opció mentése kész!"; st.rerun()
+
 if c_s2.button("🔄 Szinkron (PC ↔ Mobil)", use_container_width=True):
     for f in ["vallalkozoi_profil.json", "dokumentum_csomagok.json", "ugyfelek_helyi.json", "naptar_adatok.json", "raktar_keszlet.json", "szerzodes_opciok.json"]:
         if os.path.exists(f): os.remove(f)
     st.session_state["profil"] = km.profil_betolt(sb)
+    st.session_state["toast_msg"] = "A mentés és a szinkronizálás kész!"
     st.rerun()
 
 if st.session_state["aktiv_oldal"] == "uj_szerzodes":
@@ -73,7 +118,7 @@ elif st.session_state["aktiv_oldal"] == "uj_projekt":
         st.button("📥 Aláírás rögzítése a PDF-re", key="mp_al_btn")
         if al_b64 and al_b64.startswith("data:image/png;base64,") and st.session_state.get("mp_ut_al") != al_b64:
             open("ugyfel_alairas_akt.png", "wb").write(base64.b64decode(al_b64.split(",")[1]))
-            st.session_state["mp_ut_al"] = al_b64; st.rerun()
+            st.session_state["mp_ut_al"] = al_b64; st.session_state["toast_msg"] = "Aláírás rögzítve a dokumentumra!"; st.rerun()
         if os.path.exists("ugyfel_alairas_akt.png"): st.success("✅ Aláírás rögzítve!")
         u = pu["ugyfel"]
         prof_snap = json.loads(json.dumps(profil))
@@ -101,7 +146,7 @@ elif st.session_state["aktiv_oldal"] == "uj_projekt":
                 sb.storage.from_(km.BUCKET_NEV).upload(f"csomagok/{ssz_elo}/{fpn}", fpb, {"content-type": "application/pdf", "x-upsert": "true"})
                 dok_lista.append({"cim": "Előtte Fotódokumentáció (PDF)", "fajlnev": fpn, "utvonal": f"csomagok/{ssz_elo}/{fpn}", "datum": ma_str})
             km.csomag_hozzaad_vagy_frissit(sb, {"sorszam": ssz_elo, "kategoria": "PROJEKT", "dok_tipus": pu["dok_tipus"], "datum": ma_str, "statusz": "AKTÍV", "javito_forras": pu["javito_forras"], "ugyfel": u, "vegosszeg": veg, "profil_pillanatkep": prof_snap, "dokumentumok": dok_lista, "fotok_elotte": elotte_lista, "fotok_kozben": [], "fotok_utana": []})
-            del st.session_state["proj_uj"]; st.success(f"✅ Mentve: {ssz_elo}"); st.session_state["aktiv_oldal"] = "fooldal"; st.rerun()
+            del st.session_state["proj_uj"]; st.session_state["toast_msg"] = f"Mentés és rögzítés kész! ({ssz_elo})"; st.success(f"✅ Mentve: {ssz_elo}"); st.session_state["aktiv_oldal"] = "fooldal"; st.rerun()
     st.stop()
 elif st.session_state["aktiv_oldal"] == "sos_munka":
     if "sos_uj" not in st.session_state:
@@ -146,7 +191,7 @@ elif st.session_state["aktiv_oldal"] == "sos_munka":
                     sb.storage.from_(km.BUCKET_NEV).upload(f"csomagok/{ssz_elo}/{fpn}", fpb, {"content-type": "application/pdf", "x-upsert": "true"})
                     dok_lista.append({"cim": "SOS Fotódokumentáció (PDF)", "fajlnev": fpn, "utvonal": f"csomagok/{ssz_elo}/{fpn}", "datum": ma_str})
                 km.csomag_hozzaad_vagy_frissit(sb, {"sorszam": ssz_elo, "kategoria": "SOS", "dok_tipus": "SOS Hibaelhárítási Munkalap", "datum": ma_str, "statusz": "AKTÍV", "javito_forras": su.get("javito_forras", ""), "ugyfel": u, "vegosszeg": veg, "profil_pillanatkep": prof_snap, "dokumentumok": dok_lista, "fotok_elotte": elotte_lista, "fotok_kozben": [], "fotok_utana": []})
-                del st.session_state["sos_uj"]; st.success(f"✅ SOS mentve: {ssz_elo}"); st.session_state["aktiv_oldal"] = "fooldal"; st.rerun()
+                del st.session_state["sos_uj"]; st.session_state["toast_msg"] = f"SOS mentés és rögzítés kész! ({ssz_elo})"; st.success(f"✅ SOS mentve: {ssz_elo}"); st.session_state["aktiv_oldal"] = "fooldal"; st.rerun()
     st.stop()
 
 m1, m2, m3, m4, m5, m6 = st.tabs(["🏠 Varázslók", "📂 Dossziék", "📸 Fotók", "📦 Raktár", "📅 Naptár", "🗺️ Ügyfelek"])
@@ -169,6 +214,8 @@ with m2:
     for cs in szurt_cs:
         ssz = cs.get("sorszam", ""); u_c = cs.get("ugyfel", {})
         with st.expander(f"{'🚨' if cs.get('kategoria')=='SOS' else '📁'} {ssz} — {u_c.get('nev', '')} ({cs.get('datum', '')})"):
+            if st.button("📸 Utólagos fotó hozzáadása (Utána / Egyedi felirat)", key=f"m_ft_{ssz}", use_container_width=True):
+                st.session_state["foto_cel_ssz"] = ssz; st.session_state["toast_msg"] = f"Válaszd a Fotók fület! Kijelölve: {ssz}"; st.rerun()
             if st.button("📜 Vállalkozási Szerződés készítése ebből", key=f"m_sz_{ssz}", type="primary", use_container_width=True):
                 import szerzodes_varazslo as szv_m
                 a_s, m_s, _ = szv_m.ajanlat_osszegek_kinyer(cs); op_i = szv_m.opciok_betolt()
@@ -180,30 +227,35 @@ with m2:
                     pb = sb.storage.from_(km.BUCKET_NEV).download(dk["utvonal"])
                     st.download_button("⬇️ PDF megnyitása", data=pb, file_name=dk["fajlnev"], mime="application/pdf", key=f"mdlb_{ssz}_{dk.get('fajlnev')}", use_container_width=True)
 with m3:
-    st.subheader("📸 Helyszíni Fotók Feltöltése")
+    st.subheader(_lbl("m3_cim", "📸 Helyszíni és Utólagos Fotók Feltöltése"))
     cs_f = km.csomagok_betolt(sb)
     if not cs_f: st.info("Előbb hozz létre egy csomagot!")
     else:
-        vp = st.selectbox("1. Csomag:", [f"{c['sorszam']} — {c.get('ugyfel', {}).get('nev', '')}" for c in cs_f])
-        kc = cs_f[[f"{c['sorszam']} — {c.get('ugyfel', {}).get('nev', '')}" for c in cs_f].index(vp)]
-        fm = {"Előtte állapot": ("fotok_elotte", "elotte"), "Közben (feltárás)": ("fotok_kozben", "kozben"), "Utána (átadott)": ("fotok_utana", "utana")}
-        vf = st.selectbox("2. Fázis:", list(fm.keys()))
-        kn, mn = fm[vf]
-        fts = st.file_uploader("3. Fotók:", type=["jpg", "jpeg", "png"], accept_multiple_files=True)
-        if fts and st.button("📤 FOTÓK MENTÉSE", type="primary", use_container_width=True):
+        op_lista = [f"{c['sorszam']} — {c.get('ugyfel', {}).get('nev', '')}" for c in cs_f]
+        def_idx = next((i for i, c in enumerate(cs_f) if c.get("sorszam") == st.session_state.get("foto_cel_ssz")), 0)
+        vp = st.selectbox("1. Csomag (SOS vagy Ajánlat):", op_lista, index=def_idx)
+        kc = cs_f[op_lista.index(vp)]
+        sablonok = _adm.get("foto_sablonok", ["Előtte állapot", "Közben (feltárás)", "Utána (helyreállítva)"])
+        vf = st.selectbox("2. Fázis / Sablon:", sablonok)
+        egyedi_felirat = st.text_input("3. Saját egyedi felirat a képek alá (opcionális):", placeholder="Pl. Utána - Cserélt csőszakasz nyomáspróbázva")
+        vegso_cimke = egyedi_felirat.strip() if egyedi_felirat.strip() else vf
+        mn = "".join(ch if ch.isalnum() else "_" for ch in vegso_cimke.lower())[:24].strip("_") or "utolagos"
+        kn = "fotok_elotte" if "előtte" in vegso_cimke.lower() else ("fotok_kozben" if "közben" in vegso_cimke.lower() else "fotok_utana")
+        fts = st.file_uploader("4. Fotók kiválasztása vagy fotózás:", type=["jpg", "jpeg", "png"], accept_multiple_files=True)
+        if fts and st.button("📤 FOTÓK ÉS PDF MENTÉSE A CSOMAGBA", type="primary", use_container_width=True):
             fpl = []
             for idx, uf in enumerate(fts):
                 ob, _ = km.kep_optimalizal(uf.getvalue())
                 fn = f"{mn}_{datetime.now().strftime('%H%M%S')}_{idx+1}.jpg"
                 fu = f"csomagok/{kc['sorszam']}/{mn}/{fn}"
                 sb.storage.from_(km.BUCKET_NEV).upload(fu, ob, {"content-type": "image/jpeg", "x-upsert": "true"})
-                kc.setdefault(kn, []).append({"nev": fn, "utvonal": fu})
-                fpl.append({"nev": f"{vf} - {idx+1}", "bytes": ob})
-            fpb = dok.general_fotodokumentacio_pdf({"sorszam": kc["sorszam"], "datum": datetime.now().strftime("%Y.%m.%d."), "ugyfel_nev": kc.get("ugyfel", {}).get("nev", ""), "ugyfel_cim": kc.get("ugyfel", {}).get("cim", "")}, fpl, vf.upper()).getvalue()
-            fpn = f"{kc['sorszam']}_Foto_{mn}.pdf"; fpu = f"csomagok/{kc['sorszam']}/{fpn}"
+                kc.setdefault(kn, []).append({"nev": fn, "felirat": vegso_cimke, "utvonal": fu})
+                fpl.append({"nev": f"{vegso_cimke} ({idx+1})", "bytes": ob})
+            fpb = dok.general_fotodokumentacio_pdf({"sorszam": kc["sorszam"], "datum": datetime.now().strftime("%Y.%m.%d."), "ugyfel": kc.get("ugyfel", {}), "helyszin": kc.get("helyszin", ""), "fotok": fpl})
+            fpn = f"{kc['sorszam']}_Foto_{mn}_{datetime.now().strftime('%H%M')}.pdf"; fpu = f"csomagok/{kc['sorszam']}/{fpn}"
             sb.storage.from_(km.BUCKET_NEV).upload(fpu, fpb, {"content-type": "application/pdf", "x-upsert": "true"})
-            kc.setdefault("dokumentumok", []).append({"cim": f"Fotódokumentáció ({mn})", "fajlnev": fpn, "utvonal": fpu, "datum": datetime.now().strftime("%Y.%m.%d.")})
-            km.csomag_hozzaad_vagy_frissit(sb, kc); st.success("✅ Fotók + PDF mentve!")
+            kc.setdefault("dokumentumok", []).append({"cim": f"Fotódokumentáció: {vegso_cimke}", "fajlnev": fpn, "utvonal": fpu})
+            km.csomag_hozzaad_vagy_frissit(sb, kc); st.toast(f"Mentés kész! ({vegso_cimke})", icon="✅"); st.success(f"✅ {vegso_cimke} fotók + PDF mentve!")
 with m4:
     st.subheader("📦 Szervizautó Raktár")
     rl = km.raktar_betolt(sb)
@@ -212,7 +264,7 @@ with m4:
         with st.expander(f"{'🔴' if ma <= mm else '🟢'} {rk.get('nev', '')} — {ma} {rk.get('egyseg', 'db')}"):
             um = st.number_input("Készlet:", min_value=0.0, value=ma, step=1.0, key=f"mrk_{ir}")
             if st.button("💾 Mentés", key=f"mrks_{ir}", use_container_width=True):
-                rl[ir]["mennyiseg"] = um; km.raktar_ment(sb, rl); st.success("✅ Frissítve!"); st.rerun()
+                rl[ir]["mennyiseg"] = um; km.raktar_ment(sb, rl); st.session_state["toast_msg"] = "Raktárkészlet mentése kész!"; st.rerun()
 with m5:
     naptar = km.naptar_betolt(sb); ma_s = str(date.today())
     st.subheader(f"📅 Munkák ({ma_s})")
@@ -229,7 +281,7 @@ with m5:
     ud = str(st.date_input("Dátum:", value=date.today(), key="mcd")); ui = st.selectbox("Idősáv:", [f"{h:02d}:00–{h+1:02d}:00" for h in range(23)], index=8); uu = st.text_input("Ügyfél:"); uf = st.text_input("Feladat:")
     if st.button("💾 NAPTÁR MENTÉS", type="primary", use_container_width=True) and (uu.strip() or uf.strip()):
         naptar.append({"id": datetime.now().strftime("%Y%m%d%H%M%S"), "datum": ud, "idosav": ui, "ugyfel": uu.strip() or "Ügyfél", "feladat": uf.strip(), "statusz": "Tervezett", "zarolt": False})
-        km.naptar_ment(sb, naptar); st.success("✅ Elmentve!"); st.rerun()
+        km.naptar_ment(sb, naptar); st.session_state["toast_msg"] = "Naptárbejegyzés mentése kész!"; st.rerun()
 with m6:
     st.subheader("👥 Ügyfelek & Navigáció")
     for u in km.ugyfelek_betolt(sb):

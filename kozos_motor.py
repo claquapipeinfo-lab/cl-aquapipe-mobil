@@ -472,3 +472,47 @@ def ertesito_szoveg(sablon_tipus: str, ugyfel_nev: str, cim: str = "", idosav: s
     elif sablon_tipus == "dokumentum":
         return f"Tisztelt {nev}! Elkészült a hivatalos dokumentum / munkalap ({cim}). Kérdés esetén keressen bizalommal! Üdvözlettel: {ceg_nev} | {ceg_tel}"
     return f"Tisztelt {nev}! Esedékessé vált az éves épületgépészeti karbantartás és rendszer-ellenőrzés ({cim}). Időpont-egyeztetéshez hívjon bizalommal! Üdvözlettel: {ceg_nev} | {ceg_tel}"
+
+ADMIN_FAJL = "admin_beallitasok.json"
+
+def admin_sema_betolt(sb):
+    alap = {"cimkek": {}, "foto_sablonok": ["Előtte állapot", "Közben (feltárás)", "Utána (helyreállítva)", "Nyomáspróba / Mérés", "Átadás utáni állapot"]}
+    try:
+        if sb:
+            b = sb.storage.from_(BUCKET_NEV).download(f"rendszer/{ADMIN_FAJL}")
+            d = json.loads(b.decode("utf-8"))
+            alap.update(d)
+            with open(ADMIN_FAJL, "w", encoding="utf-8") as fp: json.dump(alap, fp, ensure_ascii=False, indent=2)
+            return alap
+    except Exception: pass
+    if os.path.exists(ADMIN_FAJL):
+        try:
+            with open(ADMIN_FAJL, "r", encoding="utf-8") as fp: alap.update(json.load(fp))
+        except Exception: pass
+    return alap
+
+def admin_sema_ment(sb, adat: dict):
+    with open(ADMIN_FAJL, "w", encoding="utf-8") as fp: json.dump(adat, fp, ensure_ascii=False, indent=2)
+    try:
+        if sb:
+            sb.storage.from_(BUCKET_NEV).upload(f"rendszer/{ADMIN_FAJL}", json.dumps(adat, ensure_ascii=False, indent=2).encode("utf-8"), {"x-upsert": "true"})
+    except Exception: pass
+
+def opcio_fajl_betolt(sb, fn: str):
+    try:
+        if sb:
+            b = sb.storage.from_(BUCKET_NEV).download(f"rendszer/{fn}")
+            d = json.loads(b.decode("utf-8"))
+            with open(fn, "w", encoding="utf-8") as fp: json.dump(d, fp, ensure_ascii=False, indent=2)
+            return d
+    except Exception: pass
+    if os.path.exists(fn):
+        with open(fn, "r", encoding="utf-8") as fp: return json.load(fp)
+    return {}
+
+def opcio_fajl_ment(sb, fn: str, adat: dict):
+    with open(fn, "w", encoding="utf-8") as fp: json.dump(adat, fp, ensure_ascii=False, indent=2)
+    try:
+        if sb:
+            sb.storage.from_(BUCKET_NEV).upload(f"rendszer/{fn}", json.dumps(adat, ensure_ascii=False, indent=2).encode("utf-8"), {"x-upsert": "true"})
+    except Exception: pass

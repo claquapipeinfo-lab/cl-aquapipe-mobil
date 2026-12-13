@@ -17,7 +17,7 @@ def nav_es_megjegyzes(pu, oldal_idx, kov_idx, rog_callback=None, kihagy_callback
     if c1.button('💾 Rögzítés', type='primary', use_container_width=True, key=f'btn_rog_{oldal_idx}'):
         pu.setdefault('rogzitett_oldalak', set()).add(oldal_idx)
         if rog_callback: rog_callback()
-        st.success('✅ Az oldal adatai, kijelölt négyzetei és megjegyzései rögzítve az összesítő dokumentumba!')
+        st.toast("Rögzítve a dokumentumra!", icon="✅"); st.success('✅ Az oldal adatai, kijelölt négyzetei és megjegyzései rögzítve az összesítő dokumentumba!')
     if kov_idx is not None:
         if c2.button('➡️ Tovább', use_container_width=True, key=f'btn_tov_{oldal_idx}'):
             pu.setdefault('rogzitett_oldalak', set()).add(oldal_idx)
