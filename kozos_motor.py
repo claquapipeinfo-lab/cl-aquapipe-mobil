@@ -139,7 +139,9 @@ ALAP_ELRENDEZES = {
         {"id": "mentett_dok", "ikon": "📁", "nev": "MENTETT DOKUMENTUMOK", "aktiv": True},
         {"id": "munkanaptar", "ikon": "📅", "nev": "MUNKANAPTÁR (0–24)", "aktiv": True},
         {"id": "uzenetkozpont", "ikon": "✉️", "nev": "E-MAIL & ÜZENETKÖZPONT", "aktiv": True},
-        {"id": "vallalkozoi_profil", "ikon": "🏢", "nev": "VÁLLALKOZÓI PROFIL", "aktiv": True}
+        {"id": "vallalkozoi_profil", "ikon": "🏢", "nev": "VÁLLALKOZÓI PROFIL", "aktiv": True},
+        {"id": "uj_szerzodes", "ikon": "📜", "nev": "VÁLLALKOZÁSI SZERZŐDÉS", "aktiv": True},
+        {"id": "torzsadatbazis", "ikon": "🗄️", "nev": "TÖRZSADATBÁZIS & ÜGYFÉLTÖRZS", "aktiv": True}
     ]
 }
 
@@ -516,3 +518,69 @@ def opcio_fajl_ment(sb, fn: str, adat: dict):
         if sb:
             sb.storage.from_(BUCKET_NEV).upload(f"rendszer/{fn}", json.dumps(adat, ensure_ascii=False, indent=2).encode("utf-8"), {"x-upsert": "true"})
     except Exception: pass
+
+import hashlib
+
+ALAP_PIN_HASH = "2796a8818229d93a826f906a11b2a19d988c070a4f1b242b3305896b75e15130"
+
+def pin_ellenoriz(beirt_pin: str, adm_adat: dict) -> bool:
+    tarolt = adm_adat.get("pin_hash") or ALAP_PIN_HASH
+    return hashlib.sha256(str(beirt_pin).strip().encode("utf-8")).hexdigest() == tarolt
+
+def pin_modosit(sb, adm_adat: dict, regi_pin: str, uj_pin: str) -> tuple:
+    if not pin_ellenoriz(regi_pin, adm_adat):
+        return False, "A jelenlegi PIN-kód hibás!"
+    uj = str(uj_pin).strip()
+    if len(uj) < 4 or not uj.isdigit():
+        return False, "Az új PIN-kódnak legalább 4 számjegyből kell állnia!"
+    adm_adat["pin_hash"] = hashlib.sha256(uj.encode("utf-8")).hexdigest()
+    admin_sema_ment(sb, adm_adat)
+    return True, "Az új PIN-kód titkosítva (SHA-256) mentve és szinkronizálva!"
+
+def szamlazz_hu_xml_elokeszit(csomag: dict, profil: dict, agent_kulcs: str = "") -> str:
+    u = csomag.get("ugyfel", {})
+    ssz = csomag.get("sorszam", "")
+    ma = datetime.now().strftime("%Y-%m-%d")
+    veg = int(csomag.get("vegosszeg", 0) or (int(csomag.get("anyag_koltseg", 0)) + int(csomag.get("munkadij_koltseg", 0))))
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+<xmlszamla xmlns="http://szamlazz.hu" xmlns:xsi="http://w3.org">
+  <beallitasok>
+    <szamlaagentkulcs>{agent_kulcs}</szamlaagentkulcs>
+    <eszamla>true</eszamla>
+    <szamlaLetoltes>true</szamlaLetoltes>
+    <valaszVerzio>2</valaszVerzio>
+  </beallitasok>
+  <fejlec>
+    <keltDatum>{ma}</keltDatum>
+    <teljesitesDatum>{ma}</teljesitesDatum>
+    <fizetesiHataridoDatum>{ma}</fizetesiHataridoDatum>
+    <fizmod>Átutalás</fizmod>
+    <penznem>HUF</penznem>
+    <szamlaNyelve>hu</szamlaNyelve>
+    <megjegyzes>Hivatkozási sorszám: {ssz}</megjegyzes>
+    <rendelesSzam>{ssz}</rendelesSzam>
+  </fejlec>
+  <elado>
+    <bank>{profil.get("bankszamla", "")}</bank>
+  </elado>
+  <vevo>
+    <nev>{u.get("nev", "Megrendelő")}</nev>
+    <irsz>{u.get("irsz", "")}</irsz>
+    <telepules>{u.get("varos", "")}</telepules>
+    <cim>{u.get("cim", "")}</cim>
+    <email>{u.get("email", "")}</email>
+    <adoszam>{u.get("adoszam", "")}</adoszam>
+  </vevo>
+  <tetelek>
+    <tetel>
+      <megnevezes>Épületgépészeti / vízszerelési szolgáltatás ({ssz})</megnevezes>
+      <mennyiseg>1</mennyiseg>
+      <mennyisegiEgyseg>csomag</mennyisegiEgyseg>
+      <nettoEgysegar>{veg}</nettoEgysegar>
+      <afakulcs>AAM</afakulcs>
+      <nettoErtek>{veg}</nettoErtek>
+      <afaErtek>0</afaErtek>
+      <bruttoErtek>{veg}</bruttoErtek>
+    </tetel>
+  </tetelek>
+</xmlszamla>"""
