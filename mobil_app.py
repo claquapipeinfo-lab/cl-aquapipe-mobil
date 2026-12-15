@@ -1991,34 +1991,33 @@ elif st.session_state["aktiv_oldal"] == "torzsadatbazis":
             st.success("✅ Ügyfél sikeresen elmentve!")
             st.rerun()
 
-    st.subheader("📋 Mentett ügyfelek listája")
+    st.subheader("📋 Mentett ügyfelek listája (ABC sorrend • Állandó időrendi ügyfélkód)")
     ugyfel_lista = km.ugyfelek_betolt(sb)
-    for idx, u in enumerate(ugyfel_lista):
-        uid = u.get("id", idx)
-        c1, c2, c3 = st.columns([4.2, 0.8, 0.7])
-        c1.info(f"👤 **{u.get('nev')}** | {u.get('cim')} | 📞 {u.get('telefon')} | ✉️ {u.get('email')}")
-        if c2.button("✏️", key=f"tu_ed_{uid}"):
-            st.session_state["tu_edit_id"] = uid
-            st.rerun()
-        if c3.button("🗑️", key=f"tu_dl_{uid}"):
-            ugyfel_lista.pop(idx)
-            km.ugyfelek_ment_lista(sb, ugyfel_lista)
-            st.rerun()
+    _kod_mod = False
+    _max_k = max([int(str(x.get("ugyfelkod","UF-0000")).replace("UF-","")) for x in ugyfel_lista if str(x.get("ugyfelkod","")).startswith("UF-")] or [0])
+    for _ui in sorted(ugyfel_lista, key=lambda x: str(x.get("id",""))):
+        if not _ui.get("ugyfelkod"):
+            _max_k += 1; _ui["ugyfelkod"] = f"UF-{_max_k:04d}"; _kod_mod = True
+    if _kod_mod: km.ugyfelek_ment_lista(sb, ugyfel_lista)
+    _hu = str.maketrans("áéíóöőúüűÁÉÍÓÖŐÚÜŰ","aeiooouuuAEIOOOUUU")
+    _keres = st.text_input("🔍 Keresés névre vagy ügyfélkódra (pl. Kovács vagy UF-0001):", key="tu_kereso").strip().lower()
+    _rend = sorted(enumerate(ugyfel_lista), key=lambda p: (str(p[1].get("nev","")).lower().translate(_hu), str(p[1].get("nev","")).lower()))
+    for orig_idx, u in _rend:
+        uid = u.get("id", orig_idx); ukod = u.get("ugyfelkod", "UF-0000")
+        if _keres and _keres not in f"{ukod} {ukod.lower().replace('uf-','')} {u.get('nev','')} {u.get('cim','')} {u.get('telefon','')}".lower(): continue
+        c1, c2, c3 = st.columns([5.2, 0.55, 0.55])
+        _m = f" | \u2709\ufe0f {u.get('email')}" if u.get('email') else ""
+        c1.markdown(f"<div style='background:rgba(11,37,69,0.88);border:1px solid #D4AF37;border-radius:6px;padding:6px 10px;margin-bottom:4px;font-size:13px;'><b style='color:#D4AF37;'>[{ukod}]</b> <b>{u.get('nev')}</b> \u2014 {u.get('cim')} | \U0001f4de {u.get('telefon')}{_m}</div>", unsafe_allow_html=True)
+        if c2.button("\u270f\ufe0f", key=f"tu_ed_{uid}", use_container_width=True): st.session_state["tu_edit_id"] = None if st.session_state.get("tu_edit_id") == uid else uid; st.rerun()
+        if c3.button("\U0001f5d1\ufe0f", key=f"tu_dl_{uid}", use_container_width=True): ugyfel_lista.pop(orig_idx); km.ugyfelek_ment_lista(sb, ugyfel_lista); st.rerun()
         if st.session_state.get("tu_edit_id") == uid:
-            sn = st.text_input("Megrendelő / Cégnév:", value=u.get("nev", ""), key=f"tun_{uid}")
+            sn = st.text_input("Megrendelő / Cégnév:", value=u.get("nev",""), key=f"tun_{uid}")
             ec1, ec2, ec3 = st.columns([1, 1.5, 2.5])
-            si = ec1.text_input("Irányítószám:", value=u.get("irsz", ""), max_chars=4, key=f"tui_{uid}")
-            sv = ec2.text_input("Város:", value=u.get("varos", ""), key=f"tuv_{uid}")
-            su = ec3.text_input("Utca, házszám:", value=u.get("utca", u.get("cim", "")), key=f"tuu_{uid}")
+            si = ec1.text_input("Irányítószám:", value=u.get("irsz",""), max_chars=4, key=f"tui_{uid}"); sv = ec2.text_input("Város:", value=u.get("varos",""), key=f"tuv_{uid}"); su = ec3.text_input("Utca, házszám:", value=u.get("utca",u.get("cim","")), key=f"tuu_{uid}")
             ek1, ek2, ek3 = st.columns(3)
-            sp = ek1.text_input("Telefonszám:", value=u.get("telefon", ""), key=f"tup_{uid}")
-            se = ek2.text_input("E-mail cím:", value=u.get("email", ""), key=f"tue_{uid}")
-            sa = ek3.text_input("Adószám:", value=u.get("adoszam", ""), key=f"tua_{uid}")
+            sp = ek1.text_input("Telefonszám:", value=u.get("telefon",""), key=f"tup_{uid}"); se = ek2.text_input("E-mail cím:", value=u.get("email",""), key=f"tue_{uid}"); sa = ek3.text_input("Adószám:", value=u.get("adoszam",""), key=f"tua_{uid}")
             if st.button("💾 Módosítás mentése", key=f"tus_{uid}", type="primary"):
-                ugyfel_lista[idx] = {"id": uid, "nev": sn, "irsz": si, "varos": sv, "utca": su, "cim": f"{si} {sv}, {su}".strip(", "), "telefon": sp, "email": se, "adoszam": sa}
-                km.ugyfelek_ment_lista(sb, ugyfel_lista)
-                st.session_state["tu_edit_id"] = None
-                st.rerun()
+                ugyfel_lista[orig_idx] = {"id": uid, "ugyfelkod": ukod, "nev": sn, "irsz": si, "varos": sv, "utca": su, "cim": f"{si} {sv}, {su}".strip(", "), "telefon": sp, "email": se, "adoszam": sa}; km.ugyfelek_ment_lista(sb, ugyfel_lista); st.session_state["tu_edit_id"] = None; st.rerun()
 else:
     st.warning("⚠️ Ismeretlen oldalazonosító.")
     if st.button("❌ Vissza a kezdőlapra", use_container_width=True):
