@@ -195,21 +195,24 @@ if st.session_state["aktiv_oldal"] == "fooldal":
 
     st.markdown(f"<div class='kartya-doboz' style='text-align:center;'><h2 style='color:#D4AF37;margin:0;'>🔧 {prof.get('cegnev', 'CL-AquaPipe')} — Központi Elérőegység</h2><p style='margin:4px 0 0 0;font-size:13px;'>{km.profil_szoveges_blokk(prof)}</p></div>", unsafe_allow_html=True)
 
-    top1, top2, top3 = st.columns([2.3, 1.1, 1.1])
-    if top1.button("🔄 Szinkronizálás & Frissítés (PC ↔ Mobil)", type="primary", use_container_width=True, key="fo_szink_btn"):
-        for _fn in ["vallalkozoi_profil.json", "admin_elrendezes.json", "dokumentum_csomagok.json", "ugyfelek_helyi.json", "naptar_adatok.json"]:
-            if os.path.exists(_fn):
-                os.remove(_fn)
-        st.session_state["profil"] = km.profil_betolt(sb)
-        st.session_state["elrendezes"] = km.elrendezes_betolt(sb)
-        st.success(f"✅ Szinkronizálva! ({datetime.now().strftime('%H:%M:%S')})")
-        st.rerun()
+    top_m, top_s, top2, top3 = st.columns([1.2, 1.2, 1.0, 1.0])
+    if top_m.button("💾 Mentés", type="primary", use_container_width=True, key="fo_ment_btn"):
+        _p = dict(st.session_state.get("profil", {})); _p["beallitva"] = True; st.session_state["profil"] = _p
+        km.profil_ment(sb, _p); km.elrendezes_ment(sb, st.session_state.get("elrendezes", {})); km.csomagok_ment(sb, km.csomagok_betolt(None)); km.ugyfelek_ment_lista(sb, km.ugyfelek_betolt(None)); km.naptar_ment(sb, km.naptar_betolt(None)); km.raktar_ment(sb, km.raktar_betolt(None))
+        st.success(f"✅ Mentve a közös felhőbe! ({datetime.now().strftime('%H:%M:%S')})")
+    if top_s.button("🔄 Szinkronizáció", use_container_width=True, key="fo_szink_btn"):
+        _regi_p = dict(st.session_state.get("profil", {}))
+        for _fn in ["vallalkozoi_profil.json", "admin_elrendezes.json", "dokumentum_csomagok.json", "ugyfelek_helyi.json", "naptar_adatok.json", "raktar_keszlet.json"]:
+            if os.path.exists(_fn): os.remove(_fn)
+        _uj_p = km.profil_betolt(sb)
+        if _regi_p.get("beallitva") and not _uj_p.get("beallitva"):
+            _uj_p.update(_regi_p); km.profil_ment(sb, _uj_p)
+        st.session_state["profil"] = _uj_p; st.session_state["elrendezes"] = km.elrendezes_betolt(sb); km.csomagok_betolt(sb); km.ugyfelek_betolt(sb); km.naptar_betolt(sb); km.raktar_betolt(sb)
+        st.success(f"✅ Szinkronizálva! ({datetime.now().strftime('%H:%M:%S')})"); st.rerun()
     if top2.button("⚙️ Adminisztrátor", use_container_width=True, key="fo_admin_btn"):
-        st.session_state["aktiv_oldal"] = "admin_szerkeszto"
-        st.rerun()
+        st.session_state["aktiv_oldal"] = "admin_szerkeszto"; st.rerun()
     if top3.button("📱 Mobil Link & QR", use_container_width=True, key="mob_link_btn"):
-        st.session_state["mutat_mobil_link"] = not st.session_state.get("mutat_mobil_link", False)
-        st.rerun()
+        st.session_state["mutat_mobil_link"] = not st.session_state.get("mutat_mobil_link", False); st.rerun()
 
     if st.session_state.get("mutat_mobil_link"):
         import socket
