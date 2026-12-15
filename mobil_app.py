@@ -405,7 +405,7 @@ elif st.session_state["aktiv_oldal"] == "uj_projekt":
             "ugyfel": {"nev": "", "irsz": "", "varos": "", "utca": "", "tel": "", "email": "", "adoszam": ""},
             "tetelek": [],
             "fizetes": "Átutalás (8 nap)",
-            "zaradekok": list(st.session_state["profil"].get("szakmak", {}).keys()) if isinstance(st.session_state["profil"].get("szakmak"), dict) else list(st.session_state["profil"].get("szakmak", [])),
+            "zaradekok": (list(sz.keys()) if isinstance((sz:=st.session_state["profil"].get("szakmak",[])),dict) else list(sz)) if isinstance(st.session_state["profil"].get("szakmak"), dict) else list(st.session_state["profil"].get("szakmak", [])),
             "pipak": {"garancia": True, "helyszin_tiszta": True, "anyag_eloleg": False, "utemterv": True},
             "megjegyzes": "",
             "fotok_elotte": []
@@ -1282,7 +1282,7 @@ elif st.session_state["aktiv_oldal"] == "mentett_dok":
                         st.session_state["sos_uj"] = {"lepes": 0, "javito_forras": ssz, "bejelentes": datetime.now().strftime("%Y.%m.%d. %H:%M"), "kierkezes": datetime.now().strftime("%Y.%m.%d. %H:%M"), "ingatlan": "Családi ház", "ugyfel": u.copy(), "hibak": {"csotores_fal": False, "flexibilis_cső": False, "elzaro_hiba": False, "bojler_folyas": False, "futes_szivargas": False, "fagykar": False, "dugulas_mosogato": False, "dugulas_wc": False, "gepi_spiral": False, "magasnyomasu": False, "elontes_elharitas": False, "azonnali_elzaras": True, "szakaszolas": False, "ideiglenes": False, "vegleges_javitas": True, "nyomasproba_ok": True, "biztosito_dok": False}, "tetelek": st.session_state.pop("elotoltott_tetelek", None) or [], "fizetes": "Készpénz", "megjegyzes": "", "fotok": []}
                         st.session_state["aktiv_oldal"] = "sos_munka"
                     else:
-                        st.session_state["proj_uj"] = {"lepes": 0, "dok_tipus": cs.get("dok_tipus", "Tételes Árajánlat"), "javito_forras": ssz, "ugyfel": u.copy(), "tetelek": st.session_state.pop("elotoltott_tetelek", None) or [], "fizetes": "Átutalás (8 nap)", "zaradekok": list(st.session_state["profil"].get("szakmak", {}).keys()), "pipak": {"garancia": True, "helyszin_tiszta": True, "anyag_eloleg": False, "utemterv": True}, "megjegyzes": "", "fotok_elotte": []}
+                        st.session_state["proj_uj"] = {"lepes": 0, "dok_tipus": cs.get("dok_tipus", "Tételes Árajánlat"), "javito_forras": ssz, "ugyfel": u.copy(), "tetelek": st.session_state.pop("elotoltott_tetelek", None) or [], "fizetes": "Átutalás (8 nap)", "zaradekok": (list(sz.keys()) if isinstance((sz:=st.session_state["profil"].get("szakmak",[])),dict) else list(sz)), "pipak": {"garancia": True, "helyszin_tiszta": True, "anyag_eloleg": False, "utemterv": True}, "megjegyzes": "", "fotok_elotte": []}
                         st.session_state["aktiv_oldal"] = "uj_projekt"
                     st.rerun()
             if b5.button("🗑️ Törlés", key=f"dl_{tab_jel}_{ssz}", use_container_width=True):
