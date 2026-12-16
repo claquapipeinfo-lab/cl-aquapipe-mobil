@@ -291,7 +291,7 @@ def osszeallit_cs_adat(pu, u, prof_snap, ssz_elo, ma_str, veg):
         blokkok.append('MUNKAFÁZISONKÉNTI ÖSSZESÍTÉS:\n' + '\n'.join([f'• {k}: {v:,} Ft'.replace(',', ' ') for k, v in fazis_osszeg.items()]))
     if zar_szoveg: blokkok.append('SZAKMAI ÉS SZERZŐDÉSES FELTÉTELEK:\n' + zar_szoveg)
     blokkok.append('NYILATKOZATOK ÉS VÁLLALÁSI FELTÉTELEK:\n' + '\n'.join(pipa_lista))
-    if 3 in rog and pu.get('megjegyzes', '').strip(): blokkok.append('ÁLTALÁNOS MEGJEGYZÉS:\n' + pu['megjegyzes'].strip())
+    if pu.get('megjegyzes', '').strip(): blokkok.append('ÁLTALÁNOS MEGJEGYZÉS:\n' + pu['megjegyzes'].strip())
     oldal_nevek = {0: '1. Típus & Ügyfél', 1: '2. Műszaki & Statikai Elemzés', 2: '3. Tételek', 3: '4. Záradékok & [X]', 4: '5. Előtte Fotók'}
     for oi in range(5):
         m_sz = pu.get('oldal_megj', {}).get(f'megj_oldal_{oi}', '').strip()
