@@ -343,7 +343,7 @@ def _render_alairas_kezelo_belso(sb):
         try:
             _s = sb or km.get_sb()
             r = _s.storage.from_(km.BUCKET_NEV).download('beallitasok/vallalkozo_alairas.png')
-            if r: open('iallalkozo_alairas.png', 'wb').write(r)
+            if r: open('vallalkozo_alairas.png', 'wb').write(r)
             st.session_state['v_al_letoltve'] = True
         except Exception: pass
     if os.path.exists('vallalkozo_alairas.png'):
