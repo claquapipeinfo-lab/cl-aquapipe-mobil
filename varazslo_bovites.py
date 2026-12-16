@@ -322,3 +322,43 @@ def osszeallit_cs_adat(pu, u, prof_snap, ssz_elo, ma_str, veg):
         'ugyfel_alairas': 'ugyfel_alairas_akt.png' if os.path.exists('ugyfel_alairas_akt.png') else '',
         'vallalkozo_alairas': 'vallalkozo_alairas.png' if os.path.exists('vallalkozo_alairas.png') else ''
     }
+
+
+def render_vallalkozo_alairas_kezelo(sb):
+    st.markdown('---')
+    st.subheader('✍ Sáját Vállalkozói Aláírás Kezelése')
+    def _szinkron(b_adat):
+        for cel in ['vallalkozo_alairas.png', os.path.join('Mobil_Felho_Csomag', 'vallalkozo_alairas.png')]:
+            if os.path.isdir(os.path.dirname(cel) or '.'): open(cel, 'wb').write(b_adat)
+        try:
+            import httpx
+            _sb = sb or km.get_sb()
+            _u = f'{_sb.supabase_url}/storage/v1/object/{km.BUCKET_NEV}/beallitasok/vallalkozo_alairas.png'
+            _h = {'Authorization': f'Bearer {_sb.supabase_key}', 'apikey': _sb.supabase_key, 'Content-Type': 'image/png', 'x-upsert': 'true'}
+            with httpx.Client(http2=False, timeout=20.0) as _c: _c.post(_u, content=b_adat, headers=_h)
+        except Exception: pass
+    if not os.path.exists('vallalkozo_alairas.png'):
+        try:
+            _s = sb or km.get_sb()
+            r = _s.storage.from_(km.BUCKET_NEV).download('beallitasok/vallalkozo_alairas.png')
+            if r: open('iallalkozo_alairas.png', 'wb').write(r)
+        except Exception: pass
+    if os.path.exists('vallalkozo_alairas.png'):
+        c1, c2 = st.columns([2, 1])
+        c1.image('vallalkozo_alairas.png', caption='Jelenleg aktív vállalkozói alairás', width=260)
+        if c2.button('🗑️ Aláírás törlése', key='va_del_btn'):
+            for cel in ['vallalkozo_alairas.png', os.path.join('Mobil_Felho_Csomag', 'vallalkozo_alairas.png')]:
+                if os.path.exists(cel): os.remove(cel)
+            st.rerun()
+    up_al = st.file_uploader('új aláírás kép feltöltése (PNG / JPG):', type=['png', 'jpg', 'jpeg'], key='va_up_file')
+    if up_al and st.button('🗥 Feltöltött alairás mentése', key='va_up_save', type='primary'):
+        _szinkron(up_al.getvalue())
+        st.rerun()
+    st.markdown('**[Új vallalkozói alairás rajzomása (egérrel vagy ujjal):**')
+    components.html("<div style='border:2px solid #D4AF37;border-radius:10px;background:#FFF;padding:8px;'><canvas id='v_pad' width='500' height='150' style='width:100%;height:150px;touch-action:none;'></canvas><button type='button' onclack=\"var d=document.getElementById('v_pad').toDataURL('image/png');var t=window.parent.document.querySelectorAll('textarea');for(var i=0;i<t.length;i++)if(t[i].getAttribute('aria-label')==='V_AL'){t[i].focus();Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype,'value').set.call(t[i],d);t[i].dispatchEvent(new Event('input',{bubbles:true}));t[i].dispatchEvent(new Event('change',{bubbles:true}));t[i].blur();break;}setTimeout(function(){var bs=window.parent.document.querySelectorAll('button');for(var j=0;j<bs.length;j++)if(bs[j].innerText.includes('Vállalkozoi alairás mentése')){bs[j].click();break;}},250);\" style='width:100%;padding:10px;background:#0B2545;color:#D4AF37;font-weight:bold;border:none;border-radius:8px;cursor:pointer;'>✍ Uj	 vallalkozói alairás rögzítése</button></div><script>var c=document.getElementById('v_pad'),x=c.getContext('2d'),r=false;x.lineWidth=3;c.ontouchstart=c.onmousedown=e=>{e.preventDefault();r=true;var b=c.getBoundingClientRect(),t=e.touches?e.touches[0]:e;x.beginPath();x.moveTo((t.clientX-b.left)*(c.width/b.width),(t.clientY-b.top)*(c.height/b.height));};c.ontouchmove=c.onmousemove=e=>{if(!r)return;e.preventDefault();var b=c.getBoundingClientRect(),t=e.touches?e.touches[0]:e;x.lineTo((t.clientX-b.left)*(c.width/b.width),(t.clientY-b.top)*(c.height/b.height));x.stroke();};c.ontouchend=c.onmouseup=()=>r=false;</script>", height=215)
+    st.button('🖾 Vállalkozoi alairás mentése', key='v_al_sync_btn')
+    val_b64 = st.text_area('V_AL', height=1, label_visibility='collapsed')
+    if val_b64 and val_b64.startswith('data:image/png;base64,') and st.session_state.get('>_utolso_al') != val_b64:
+        _szinkron(base64.b64decode(val_b64.split(',')[1]))
+        st.session_state['>_utolso_al'] = val_b64
+        st.rerun()
