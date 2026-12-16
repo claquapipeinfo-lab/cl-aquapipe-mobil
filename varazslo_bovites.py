@@ -32,24 +32,20 @@ def nav_es_megjegyzes(pu, oldal_idx, kov_idx, rog_callback=None, kihagy_callback
 
 def szerkesztheto_pipa_szektor(pu, cim, kategoria, key_pref):
     st.markdown(f'**{cim}**')
-    op_adat = ao.opciok_betolt()
-    lista = op_adat.get(kategoria, [])
+    lista = ao.opciok_lekerese(kategoria)
     kijelolt = pu.setdefault('egyedi_pipak', {}).setdefault(kategoria, {})
     for idx, szov in enumerate(list(lista)):
         c1, c2 = st.columns([6.2, 0.6])
         kijelolt[szov] = c1.checkbox(f'[ X ] {szov}', value=kijelolt.get(szov, False), key=f'{key_pref}_cb_{idx}')
         if c2.button('❌', key=f'{key_pref}_del_{idx}'):
-            op_adat.setdefault(kategoria,[]).pop(idx)
-            ao.opciok_ment(op_adat)
+            ao.opcio_torlese(kategoria, szov)
             kijelolt.pop(szov, None)
             st.rerun()
     ca1, ca2 = st.columns([4.5, 1.5])
     uj_p = ca1.text_input('Új jelölőnégyzet szövege:', key=f'{key_pref}_in', label_visibility='collapsed', placeholder='Új választható feltétel / nyilatkozat...')
     if ca2.button('➕ Új hozzáadása', key=f'{key_pref}_add', use_container_width=True) and uj_p.strip():
-        if uj_p.strip() not in op_adat.setdefault(kategoria,[]):
-            op_adat.setdefault(kategoria,[]).append(uj_p.strip())
-            ao.opciok_ment(op_adat)
-            kijelolt[uj_p.strip()] = True
+        ao.opcio_hozzaadasa(kategoria, uj_p.strip())
+        kijelolt[uj_p.strip()] = True
         st.rerun()
 
 def render_elso_negy_oldal(sb, pu):

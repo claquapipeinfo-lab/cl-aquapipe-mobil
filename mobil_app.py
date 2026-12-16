@@ -420,7 +420,7 @@ elif st.session_state["aktiv_oldal"] == "uj_projekt":
         st.rerun()
 
     import importlib, varazslo_bovites as vb
-    # importlib.reload(vb)
+    importlib.reload(vb)
     LEPESEK = ["1. Típus & Ügyfél", "2. Műszaki & Statika", "3. Tételek (Online/TERC)", "4. Záradékok & [X]", "5. Előtte Fotók", "6. Aláírás & PDF"]
     l_cols = st.columns(6)
     for li, ln in enumerate(LEPESEK):
