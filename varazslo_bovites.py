@@ -39,15 +39,15 @@ def szerkesztheto_pipa_szektor(pu, cim, kategoria, key_pref):
         c1, c2 = st.columns([6.2, 0.6])
         kijelolt[szov] = c1.checkbox(f'[ X ] {szov}', value=kijelolt.get(szov, False), key=f'{key_pref}_cb_{idx}')
         if c2.button('❌', key=f'{key_pref}_del_{idx}'):
-            op_adat[kategoria].pop(idx)
+            op_adat.setdefault(kategoria,[]).pop(idx)
             ao.opciok_ment(op_adat)
             kijelolt.pop(szov, None)
             st.rerun()
     ca1, ca2 = st.columns([4.5, 1.5])
     uj_p = ca1.text_input('Új jelölőnégyzet szövege:', key=f'{key_pref}_in', label_visibility='collapsed', placeholder='Új választható feltétel / nyilatkozat...')
     if ca2.button('➕ Új hozzáadása', key=f'{key_pref}_add', use_container_width=True) and uj_p.strip():
-        if uj_p.strip() not in op_adat[kategoria]:
-            op_adat[kategoria].append(uj_p.strip())
+        if uj_p.strip() not in op_adat.setdefault(kategoria,[]):
+            op_adat.setdefault(kategoria,[]).append(uj_p.strip())
             ao.opciok_ment(op_adat)
             kijelolt[uj_p.strip()] = True
         st.rerun()
@@ -266,12 +266,12 @@ def osszeallit_cs_adat(pu, u, prof_snap, ssz_elo, ma_str, veg):
         dok.jelolonegyzet(pp['anyag_eloleg'], 'Anyagköltség megrendeléskor, munkadíj átadáskor esedékes'),
         dok.jelolonegyzet(pp['utemterv'], 'Műszaki eltérés esetén Pótmunka-megrendelő felvétele')
     ]
-    if 3 in rog:
+    if True:
         for kat, pipak in pu.get('egyedi_pipak', {}).items():
             for szov, jel in pipak.items():
                 if jel: pipa_lista.append(dok.jelolonegyzet(True, szov))
     blokkok = []
-    if 0 in rog:
+    if True:
         fej_extra = []
         if pu.get('ajanlat_targy'): fej_extra.append(f"Tárgy: {pu['ajanlat_targy']}")
         if pu.get('kepviselo'): fej_extra.append(f"Képviselő: {pu['kepviselo']}")
@@ -279,7 +279,7 @@ def osszeallit_cs_adat(pu, u, prof_snap, ssz_elo, ma_str, veg):
         if pu.get('munkavegzes_helye'): fej_extra.append(f"Munkavégzés helye: {pu['munkavegzes_helye']}")
         if pu.get('ervenyesseg'): fej_extra.append(f"Ajánlat érvényessége: {pu['ervenyesseg']}")
         if fej_extra: blokkok.append('DOKUMENTUM & HELYSZÍNI ADATOK:\n' + ' | '.join(fej_extra))
-    if 1 in rog:
+    if True:
         if pu.get('szakmai_tajekoztato', '').strip(): blokkok.append('1. ELŐZETES SZAKMAI TÁJÉKOZTATÁS ÉS KIVITELEZÉSI STRATÉGIA:\n' + pu['szakmai_tajekoztato'].strip())
         if pu.get('statikai_sorok'):
             st_sorok = ['2. STATIKAI ÉS TERHELÉSI MÉRETEZÉSI ADATOK:']
@@ -297,7 +297,7 @@ def osszeallit_cs_adat(pu, u, prof_snap, ssz_elo, ma_str, veg):
     blokkok.append('NYILATKOZATOK ÉS VÁLLALÁSI FELTÉTELEK:\n' + '\n'.join(pipa_lista))
     if 3 in rog and pu.get('megjegyzes', '').strip(): blokkok.append('ÁLTALÁNOS MEGJEGYZÉS:\n' + pu['megjegyzes'].strip())
     oldal_nevek = {0: '1. Típus & Ügyfél', 1: '2. Műszaki & Statikai Elemzés', 2: '3. Tételek', 3: '4. Záradékok & [X]', 4: '5. Előtte Fotók'}
-    for oi in sorted(rog):
+    for oi in range(5):
         m_sz = pu.get('oldal_megj', {}).get(f'megj_oldal_{oi}', '').strip()
         s_sz = pu.get('oldal_stat', {}).get(f'stat_oldal_{oi}', '').strip()
         if m_sz: blokkok.append(f'MEGJEGYZÉS ({oldal_nevek.get(oi, "")}):\n{m_sz}')
@@ -311,18 +311,18 @@ def osszeallit_cs_adat(pu, u, prof_snap, ssz_elo, ma_str, veg):
         'ugyfel_tel': u['tel'], 'ugyfel_email': u['email'], 'ugyfel_adoszam': u['adoszam'],
         'fizetes': pu['fizetes'], 'tetelek': pu['tetelek'], 'vegosszeg': f'{veg:,}'.replace(',', ' '),
         'torzs_szoveg': '\n\n'.join(blokkok),
-        'ajanlat_targy': pu.get('ajanlat_targy', '') if 0 in rog else '',
-        'kepviselo': pu.get('kepviselo', '') if 0 in rog else '',
-        'szemle_datum': pu.get('szemle_datum', '') if 0 in rog else '',
-        'munkavegzes_helye': pu.get('munkavegzes_helye', '') if 0 in rog else '',
-        'ervenyesseg': pu.get('ervenyesseg', '') if 0 in rog else '',
-        'szakmai_tajekoztato': pu.get('szakmai_tajekoztato', '').strip() if 1 in rog else '',
-        'statikai_sorok': pu.get('statikai_sorok', []) if 1 in rog else [],
-        'szerkezeti_kialakitas': pu.get('szerkezeti_kialakitas', '').strip() if 1 in rog else '',
+        'ajanlat_targy': pu.get('ajanlat_targy', ''),
+        'kepviselo': pu.get('kepviselo', ''),
+        'szemle_datum': pu.get('szemle_datum', ''),
+        'munkavegzes_helye': pu.get('munkavegzes_helye', ''),
+        'ervenyesseg': pu.get('ervenyesseg', ''),
+        'szakmai_tajekoztato': pu.get('szakmai_tajekoztato', '').strip(),
+        'statikai_sorok': pu.get('statikai_sorok', []),
+        'szerkezeti_kialakitas': pu.get('szerkezeti_kialakitas', '').strip(),
         'zaradek_szoveg': zar_szoveg,
         'pipa_lista': pipa_lista,
-        'altalanos_megjegyzes': pu.get('megjegyzes', '').strip() if 3 in rog else '',
-        'oldal_megjegyzesek': [f"MEGJEGYZÉS ({oldal_nevek.get(oi,'')}): {pu.get('oldal_megj',{}).get(f'megj_oldal_{oi}','').strip()}" for oi in sorted(rog) if pu.get('oldal_megj',{}).get(f'megj_oldal_{oi}','').strip()] + [f"STATIKAI / STRUKTURÁLIS ÉSZREVÉTEL ({oldal_nevek.get(oi,'')}): {pu.get('oldal_stat',{}).get(f'stat_oldal_{oi}','').strip()}" for oi in sorted(rog) if pu.get('oldal_stat',{}).get(f'stat_oldal_{oi}','').strip()],
+        'altalanos_megjegyzes': pu.get('megjegyzes', '').strip(),
+        'oldal_megjegyzesek': [f"MEGJEGYZÉS ({oldal_nevek.get(oi,'')}): {pu.get('oldal_megj',{}).get(f'megj_oldal_{oi}','').strip()}" for oi in range(5) if pu.get('oldal_megj',{}).get(f'megj_oldal_{oi}','').strip()] + [f"STATIKAI / STRUKTURÁLIS ÉSZREVÉTEL ({oldal_nevek.get(oi,'')}): {pu.get('oldal_stat',{}).get(f'stat_oldal_{oi}','').strip()}" for oi in range(5) if pu.get('oldal_stat',{}).get(f'stat_oldal_{oi}','').strip()],
         'ugyfel_alairas': 'ugyfel_alairas_akt.png' if os.path.exists('ugyfel_alairas_akt.png') else '',
         'vallalkozo_alairas': 'vallalkozo_alairas.png' if os.path.exists('vallalkozo_alairas.png') else ''
     }
