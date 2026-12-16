@@ -82,7 +82,11 @@ input, textarea, select {{
 </style>""", unsafe_allow_html=True)
 
 if "profil" not in st.session_state:
-    st.session_state["profil"] = km.profil_betolt(sb)
+    st.session_state["profil"] = km.profil_betolt(sb); st.session_state.pop("val_letoltve", None)
+    try:
+        _r_al = sb.storage.from_(km.BUCKET_NEV).download("beallitasok/vallalkozo_alairas.png")
+        if _r_al: open("vallalkozo_alairas.png", "wb").write(_r_al)
+    except Exception: pass
 if "elrendezes" not in st.session_state:
     st.session_state["elrendezes"] = km.elrendezes_betolt(sb)
 
