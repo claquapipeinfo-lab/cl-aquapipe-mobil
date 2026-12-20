@@ -177,6 +177,7 @@ for _uj_cs in [
     {"id": "szamlazo_export", "ikon": "🧾", "nev": "SZÁMLÁZÓ & NAV ELŐKÉSZÍTŐ", "aktiv": True},
     {"id": "torzsadatbazis", "ikon": "🗄️", "nev": "TÖRZSADATBÁZIS & ÜGYFÉLTÖRZS", "aktiv": True},
     {"id": "uj_szerzodes", "ikon": "📜", "nev": "VÁLLALKOZÁSI SZERZŐDÉS", "aktiv": True},
+    {"id": "bovitmenyek", "ikon": "🧩", "nev": "BŐVÍTMÉNYEK ÉS CSOMAGOK", "aktiv": True},
 ]:
     if _uj_cs["id"] not in _meglevo_ids:
         st.session_state["elrendezes"].setdefault("csempek", []).append(_uj_cs)
@@ -392,6 +393,12 @@ elif st.session_state["aktiv_oldal"] == "admin_szerkeszto":
         st.rerun()
     st.stop()
 
+elif st.session_state["aktiv_oldal"] == "bovitmenyek":
+    if st.button("⬅ Vissza a főoldalra", key="bov_vissza"): st.session_state["aktiv_oldal"] = "fooldal"; st.rerun()
+    try:
+        import importlib, bovitmeny_fogado as _bf; importlib.reload(_bf); _bf.render_bovitmeny_kozpont(sb)
+    except Exception as _bh:
+        st.error(f"Bővítmény-fogadó hiba: {_bh}")
 elif st.session_state["aktiv_oldal"] == "uj_szerzodes":
     import importlib, szerzodes_varazslo as szv_m
     # importlib.reload(szv_m)
