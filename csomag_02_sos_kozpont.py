@@ -129,11 +129,17 @@ def oldal_bovites(hely_id, sb=None):
     st.session_state["kp_utolso_idx_db"] = len(idx)
 
     cimke = f"🚨 SOS Bejövő Központ ({uj_db} új)" if uj_db else "🚨 SOS Bejövő Központ & Ügyfél Chat"
-    with st.sidebar:
+    if hely_id == "fooldal":
         st.markdown("---")
-        if st.button(cimke, type="primary" if uj_db else "secondary", use_container_width=True, key="btn_sos_kp_open"):
+        if st.button(cimke, type="primary" if uj_db else "secondary", use_container_width=True, key="btn_sos_kp_pc_main"):
             st.session_state["sos_kp_nyitva"] = not st.session_state.get("sos_kp_nyitva", False)
             st.rerun()
+    else:
+        with st.sidebar:
+            st.markdown("---")
+            if st.button(cimke, type="primary" if uj_db else "secondary", use_container_width=True, key="btn_sos_kp_open"):
+                st.session_state["sos_kp_nyitva"] = not st.session_state.get("sos_kp_nyitva", False)
+                st.rerun()
 
     if not st.session_state.get("sos_kp_nyitva", False):
         return
@@ -224,6 +230,56 @@ def oldal_bovites(hely_id, sb=None):
                     jl = [dok.jelolonegyzet(csomag.get("hibak", {}).get(k_h, False), fel) for k_h, fel in sbov.sos_osszes_hiba_cimke() if csomag.get("hibak", {}).get(k_h, False)]
                     alapdij = int(op_adat.get("alapdij", 18000))
                     alapdij_str = f"{alapdij:,}".replace(",", " ")
+
+                    if st.button("🪄 Megnyitás a Saját SOS Űrlap Varázslóban (Adatok, Opciók, Fotók, Aláírás Import)", type="primary", use_container_width=True, key=f"kp_imp_var_{bid}"):
+                        most = datetime.now().strftime("%Y.%m.%d. %H:%M")
+                        imp_fotok = []
+                        for i_f, fk in enumerate(csomag.get("fotok", [])):
+                            fb = _sb_get_bytes(sb, fk.get("utvonal", ""))
+                            if fb:
+                                imp_fotok.append({"nev": fk.get("nev", f"Helyszíni fotó {i_f+1}"), "bytes": fb})
+                        al_b64_str = ""
+                        if csomag.get("alairas_utvonal"):
+                            ab = _sb_get_bytes(sb, csomag["alairas_utvonal"])
+                            if ab:
+                                open("ugyfel_alairas_akt.png", "wb").write(ab)
+                                import base64 as _b64
+                                al_b64_str = "data:image/png;base64," + _b64.b64encode(ab).decode("ascii")
+                        hibak_imp = {"vizszereles": True, "dugulaselharitas": True, "karmentesites": True, "nyomasproba_ok": True, "vegleges_javitas": True}
+                        for k_h, val_h in csomag.get("hibak", {}).items():
+                            hibak_imp[k_h] = bool(val_h)
+                        st.session_state["sos"] = {
+                            "lepes": 0,
+                            "rogzitett_oldalak": {0, 1, 2, 3, 4},
+                            "bejelentes": csomag.get("bejelentes", most),
+                            "kierkezes": most,
+                            "ingatlan": csomag.get("ingatlan", "Családi ház"),
+                            "ugyfel": {
+                                "nev": u.get("nev", ""),
+                                "irsz": u.get("irsz", ""),
+                                "varos": u.get("varos", ""),
+                                "utca": u.get("utca", ""),
+                                "tel": u.get("tel", ""),
+                                "email": u.get("email", ""),
+                                "adoszam": u.get("adoszam", "")
+                            },
+                            "hibak": hibak_imp,
+                            "tetelek": [{"Megnevezés": "SOS sürgősségi kiszállás és hibaelhárítás", "Mennyiség": 1, "Egység": "alkalom", "Egységár": alapdij, "Összesen": alapdij}],
+                            "fizetes": "Készpénz",
+                            "megjegyzes": csomag.get("megjegyzes", ""),
+                            "fotok": imp_fotok,
+                            "alairas_b64": al_b64_str
+                        }
+                        _ugyfel_torzsbe_rogzit(sb, u, csomag.get("ingatlan", ""))
+                        csomag["iktatva"] = True
+                        _sb_put_json(sb, f"sos_bejovo/{bid}/adatcsomag.json", csomag)
+                        for it in idx:
+                            if it.get("bejovo_id") == bid:
+                                it["iktatva"] = True
+                        _sb_put_json(sb, "rendszer/sos_bejovo_index.json", idx)
+                        st.session_state["sos_kp_nyitva"] = False
+                        st.session_state["aktiv_oldal"] = "sos_munka"
+                        st.rerun()
 
                     b_ml, b_aj, b_ch, b_del = st.columns(4)
                     if b_ml.button("🛠️ Munkalap Generálás & Iktatás", type="primary", use_container_width=True, key=f"kp_ml_{bid}"):
@@ -348,3 +404,8 @@ def oldal_bovites(hely_id, sb=None):
                 _sb_put_json(sb, "rendszer/sos_ugyfel_opciok.json", uj_op)
                 st.success("✅ Az ügyfél applikáció opciói sikeresen mentve!")
                 st.rerun()
+
+
+def futtatas(sb=None):
+    st.session_state["sos_kp_nyitva"] = True
+    oldal_bovites("bovitmenyek", sb)
