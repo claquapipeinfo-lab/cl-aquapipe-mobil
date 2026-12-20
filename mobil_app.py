@@ -2035,3 +2035,9 @@ else:
     if st.button("❌ Vissza a kezdőlapra", use_container_width=True):
         st.session_state["aktiv_oldal"] = "fooldal"
         st.rerun()
+
+try:
+    import bovitmeny_fogado as _bf_hely
+    _bf_hely.csatlakozasi_pont(st.session_state.get("aktiv_oldal", "fooldal"), sb)
+except Exception:
+    pass
