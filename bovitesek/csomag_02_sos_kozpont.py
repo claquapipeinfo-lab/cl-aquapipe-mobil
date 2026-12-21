@@ -6,49 +6,85 @@ import dokumentumok as dok
 
 CEL_HELYEK = ["MINDEN"]
 
+def _kulcs_nev(utvonal):
+    return "sos_v2_" + utvonal.replace("/", "_").replace(".json", "") + ".json"
+
 def _sb_get_json(sb, utvonal, alap=None):
-    try:
-        if sb:
-            adat = sb.storage.from_("cl_aquapipe_tarolo").download(utvonal)
-            return json.loads(adat.decode("utf-8"))
-    except Exception:
-        pass
-    helyi = os.path.join("sos_felho_cache", utvonal.replace("/", "_"))
+    kn = _kulcs_nev(utvonal)
+    if sb:
+        try:
+            adat = km.opcio_fajl_betolt(sb, kn)
+            if isinstance(adat, dict) and "__lista__" in adat:
+                return adat["__lista__"]
+            if adat:
+                return adat
+        except Exception:
+            pass
+    helyi = os.path.join("sos_felho_cache", kn)
     if os.path.exists(helyi):
         try:
-            return json.loads(open(helyi, "r", encoding="utf-8").read())
+            adat = json.loads(open(helyi, "r", encoding="utf-8").read())
+            if isinstance(adat, dict) and "__lista__" in adat:
+                return adat["__lista__"]
+            return adat
         except Exception:
             pass
     return [] if alap is None else alap
 
 def _sb_put_json(sb, utvonal, adat):
-    raw = json.dumps(adat, ensure_ascii=False, indent=2).encode("utf-8")
+    kn = _kulcs_nev(utvonal)
+    csomagolt = {"__lista__": adat} if isinstance(adat, list) else adat
     os.makedirs("sos_felho_cache", exist_ok=True)
-    open(os.path.join("sos_felho_cache", utvonal.replace("/", "_")), "wb").write(raw)
+    open(os.path.join("sos_felho_cache", kn), "w", encoding="utf-8").write(json.dumps(csomagolt, ensure_ascii=False, indent=2))
     if sb:
         try:
-            sb.storage.from_("cl_aquapipe_tarolo").upload(utvonal, raw, {"content-type": "application/json", "upsert": "true"})
-        except Exception:
-            try:
-                sb.storage.from_("cl_aquapipe_tarolo").remove([utvonal])
-                sb.storage.from_("cl_aquapipe_tarolo").upload(utvonal, raw, {"content-type": "application/json"})
-            except Exception:
-                pass
-
-def _sb_get_bytes(sb, utvonal):
-    try:
-        if sb and utvonal:
-            return sb.storage.from_("cl_aquapipe_tarolo").download(utvonal)
-    except Exception:
-        pass
-    return None
-
-def _sb_del_files(sb, utak):
-    if sb and utak:
-        try:
-            sb.storage.from_("cl_aquapipe_tarolo").remove(utak)
+            km.opcio_fajl_ment(sb, kn, csomagolt)
         except Exception:
             pass
+
+def _sb_get_bytes(sb, utvonal):
+    if not utvonal:
+        return None
+    if utvonal.startswith("b64::"):
+        try:
+            return base64.b64decode(utvonal[5:])
+        except Exception:
+            return None
+    if sb:
+        try:
+            for bname in ("dokumentumok", "cl_aquapipe_tarolo", "fajlok", "public"):
+                try:
+                    return sb.storage.from_(bname).download(utvonal)
+                except Exception:
+                    pass
+        except Exception:
+            pass
+    helyi = os.path.join("sos_felho_cache", utvonal.replace("/", "_"))
+    if os.path.exists(helyi):
+        return open(helyi, "rb").read()
+    return None
+
+def _sb_put_bytes(sb, utvonal, raw_bytes, mime="application/octet-stream"):
+    os.makedirs("sos_felho_cache", exist_ok=True)
+    open(os.path.join("sos_felho_cache", utvonal.replace("/", "_")), "wb").write(raw_bytes)
+    if sb:
+        try:
+            km.biztonsagos_upload(sb, utvonal, raw_bytes, mime)
+        except Exception:
+            pass
+
+def _sb_del_files(sb, utak):
+    for u in utak or []:
+        if not u or u.startswith("b64::"):
+            continue
+        helyi = os.path.join("sos_felho_cache", u.replace("/", "_"))
+        if os.path.exists(helyi):
+            try:
+                os.remove(helyi)
+            except Exception:
+                pass
+        if u.endswith(".json"):
+            _sb_put_json(sb, u, {})
 
 def _push_kuld(csatorna, cim, uzenet, link=""):
     if not csatorna or not csatorna.strip():
