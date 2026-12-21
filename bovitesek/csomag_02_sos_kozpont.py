@@ -362,6 +362,24 @@ def render_beerkezett_sos_ablak(sb=None):
                 if pb:
                     d2.download_button("📄 Beküldött SOS Munkalap PDF letöltése", data=pb, file_name=f"SOS_Munkalap_{ukod}_{bid}.pdf", mime="application/pdf", use_container_width=True, key=f"dl_pdf_{bid}")
 
+            if st.button("📥 Azonnali mentés a Mentett dokumentumok → 🚨 SOS Munkák közé", use_container_width=True, key=f"sos_mk_ment_{bid}"):
+                import sos_bovites as _sbv, dokumentumok as _dok
+                prof_k = km.profil_betolt(sb) if hasattr(km, "profil_betolt") else {}
+                alap_k = int(prof_k.get("sos_alapdij", 25000))
+                ssz_k = csomag.get("sorszam") or (km.uj_csomag_sorszam(sb, "SOS") if hasattr(km, "uj_csomag_sorszam") else f"SOS-{bid[:8]}")
+                ma_k = (csomag.get("bejelentes") or datetime.now().strftime("%Y.%m.%d."))[:11]
+                al_b = _sb_get_bytes(sb, csomag.get("alairas_utvonal", ""))
+                if al_b: open("ugyfel_alairas_akt.png", "wb").write(al_b)
+                su_k = {"bejelentes": csomag.get("bejelentes",""), "kierkezes": csomag.get("bejelentes",""), "ingatlan": csomag.get("ingatlan","Családi ház"), "ugyfel": csomag.get("ugyfel",{}), "hibak": csomag.get("hibak",{}), "fizetes": csomag.get("fizetes","Készpénz"), "megjegyzes": csomag.get("megjegyzes",""), "tetelek": [{"Megnevezés": "SOS sürgősségi kiszállás és hibaelhárítás", "Mennyiség": 1, "Egység": "alkalom", "Egységár": alap_k, "Összesen": alap_k}]}
+                cs_ad_k = _sbv.osszeallit_sos_cs_adat(su_k, prof_k, ssz_k, ma_k, km, _dok)
+                pdf_k = _dok.general_hivatalos_dokumentum(cs_ad_k).getvalue()
+                pdf_nev_k = f"{ssz_k}_SOS_Munkalap.pdf"
+                kp_ut_k = f"csomagok/{ssz_k}/{pdf_nev_k}"
+                if sb and hasattr(km, "BUCKET_NEV"):
+                    try: sb.storage.from_(km.BUCKET_NEV).upload(kp_ut_k, pdf_k, {"content-type": "application/pdf", "x-upsert": "true"})
+                    except Exception: pass
+                km.csomag_hozzaad_vagy_frissit(sb, {"sorszam": ssz_k, "kategoria": "SOS", "dok_tipus": "SOS Hibaelhárítási Munkalap", "datum": ma_k, "statusz": "AKTÍV", "ugyfel": csomag.get("ugyfel", {}), "vegosszeg": alap_k, "fizetes": csomag.get("fizetes", "Készpénz"), "cs_adat": cs_ad_k, "dokumentumok": [{"cim": "SOS Hibaelhárítási Munkalap", "fajlnev": pdf_nev_k, "utvonal": kp_ut_k, "datum": ma_k}], "elotte_fotok": csomag.get("fotok", []), "utolso_modositas": datetime.now().strftime("%Y.%m.%d. %H:%M")})
+                st.success(f"✅ Sikeresen rögzítve a Mentett dokumentumok → 🚨 SOS Munkák fülre! ({ssz_k})")
             if st.button("🪄 Megnyitás a Saját SOS Űrlap Varázslóban (Adatok, Opciók, Fotók, Aláírás Import)", type="primary", use_container_width=True, key=f"imp_var_{bid}"):
                 most = datetime.now().strftime("%Y.%m.%d. %H:%M")
                 imp_fotok = []
