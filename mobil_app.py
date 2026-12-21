@@ -213,6 +213,11 @@ elif st.session_state["aktiv_oldal"] == "sos_munka":
                 del st.session_state["sos_uj"]; st.session_state["toast_msg"] = f"SOS mentés és rögzítés kész! ({ssz_elo})"; st.success(f"✅ SOS mentve: {ssz_elo}"); st.session_state["aktiv_oldal"] = "fooldal"; st.rerun()
     st.stop()
 
+try:
+    import bovitmeny_fogado as _bf_top
+    _bf_top.csatlakozasi_pont("MOBIL_SOS_FUL", sb)
+except Exception:
+    pass
 m1, m2, m3, m4, m5, m6, m7 = st.tabs(["🏠 Varázslók", "📂 Dossziék", "📸 Fotók", "📦 Raktár", "📅 Naptár", "🗺️ Ügyfelek", "🚨 SOS Központ"])
 with m7:
     try:
