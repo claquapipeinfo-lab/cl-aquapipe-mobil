@@ -1,9 +1,7 @@
 streamlit
 supabase
 fpdf2
+pillow
 pymupdf
-Pillow
-requests
+qrcode
 httpx
-
-qrcode[pil]
