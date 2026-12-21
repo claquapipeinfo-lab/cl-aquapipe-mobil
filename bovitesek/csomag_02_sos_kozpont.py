@@ -52,6 +52,29 @@ def _sb_get_bytes(sb, utvonal):
             return None
     if sb:
         try:
+            b_list = [km.BUCKET_NEV] if hasattr(km, "BUCKET_NEV") else []
+            for bname in b_list + ["dokumentumok", "cl_aquapipe_tarolo", "fajlok", "public"]:
+                try:
+                    return sb.storage.from_(bname).download(utvonal)
+                except Exception:
+                    pass
+        except Exception:
+            pass
+    helyi = os.path.join("sos_felho_cache", utvonal.replace("/", "_"))
+    if os.path.exists(helyi):
+        return open(helyi, "rb").read()
+    return None
+
+def _regi_sb_get_bytes_unused(sb, utvonal):
+    if not utvonal:
+        return None
+    if utvonal.startswith("b64::"):
+        try:
+            return base64.b64decode(utvonal[5:])
+        except Exception:
+            return None
+    if sb:
+        try:
             for bname in ("dokumentumok", "cl_aquapipe_tarolo", "fajlok", "public"):
                 try:
                     return sb.storage.from_(bname).download(utvonal)
@@ -321,7 +344,20 @@ def render_beerkezett_sos_ablak(sb=None):
                 ab = _sb_get_bytes(sb, csomag["alairas_utvonal"])
                 if ab:
                     d1.image(ab, caption="✍️ Ügyfél digitális aláírása", width=220)
-            if csomag.get("pdf_utvonal"):
+            pdf_ut_akt = csomag.get("pdf_utvonal") or csomag.get("kp_pdf_utvonal")
+            if pdf_ut_akt:
+                pb = _sb_get_bytes(sb, pdf_ut_akt)
+                if pb:
+                    st.download_button("📥 SOS Munkalap PDF letöltése", data=pb, file_name=f"SOS_Munkalap_{bid}.pdf", mime="application/pdf", use_container_width=True, key=f"dl_sos_pdf_{bid}")
+                    try:
+                        import fitz
+                        doc_v = fitz.open(stream=pb, filetype="pdf")
+                        for pi in range(len(doc_v)):
+                            st.image(doc_v.load_page(pi).get_pixmap(dpi=160).tobytes("png"), caption=f"SOS Munkalap — {pi+1}. oldal", use_container_width=True)
+                        doc_v.close()
+                    except Exception:
+                        pass
+            if False:
                 pb = _sb_get_bytes(sb, csomag["pdf_utvonal"])
                 if pb:
                     d2.download_button("📄 Beküldött SOS Munkalap PDF letöltése", data=pb, file_name=f"SOS_Munkalap_{ukod}_{bid}.pdf", mime="application/pdf", use_container_width=True, key=f"dl_pdf_{bid}")
