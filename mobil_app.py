@@ -1350,60 +1350,60 @@ elif st.session_state["aktiv_oldal"] == "mentett_dok":
             if os.name != "nt" and st.session_state.get("mobil_mentes_ssz") == ssz and st.session_state.get("mobil_mentes_tab") == tab_jel:
                 kat_ov = "SOS" if tab_jel == "sos" else "PROJ"
                 f_lista, ev_s, kat_s, cs_n = _gyujt_csomag_fajlok(cs, kat_ov)
-                st.info(f"📁 Mappaszerkezet: **CL-AquaPipe Dok. → {ev_s} → {kat_s} → {cs_n}** ({len(f_lista)} fájl)")
+                st.info(f"📁 Célkategória: **CL-AquaPipe Dok. / {ev_s} / {kat_s} / {cs_n}** ({len(f_lista)} fájl)")
                 if f_lista:
-                    js_adat = json.dumps([{"path": [ev_s, kat_s, cs_n] + rl, "b64": base64.b64encode(ab).decode("ascii")} for rl, ab in f_lista])
+                    # 1. Android / iOS nativ rendszer-megoszto -> "Mentes Fajlkezelobe / Fajlokba" (mappavalasztoval!)
+                    js_files = json.dumps([{
+                        "name": f"{ev_s}_{kat_s}_{cs_n}_{rl[-1]}".replace(" ", "_"),
+                        "mime": "application/pdf" if rl[-1].lower().endswith(".pdf") else "image/jpeg",
+                        "b64": base64.b64encode(ab).decode("ascii")
+                    } for rl, ab in f_lista])
                     components.html(f"""
-                    <button onclick="inditFajlkezelo()" style="width:100%;padding:14px;background:#0B2545;color:#FFD54F;border:2px solid #FFD54F;border-radius:10px;font-weight:bold;font-size:15px;cursor:pointer;">
-                        📱 Mentés telefon fájlkezelőbe (Mappaválasztóval)
+                    <button onclick="mentAndroidFajlkezelobe()" style="width:100%;padding:14px;background:#0B2545;color:#FFD54F;border:2px solid #FFD54F;border-radius:10px;font-weight:bold;font-size:15px;cursor:pointer;">
+                        📲 Mentés telefon Fájlkezelőjébe (Mappaválasztással)
                     </button>
+                    <div id="sh_msg" style="color:#1B5E20;font-weight:bold;margin-top:6px;font-family:sans-serif;font-size:13px;"></div>
                     <script>
-                    const ADATOK = {js_adat};
-                    function inditFajlkezelo() {{
-                        const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-                        <title>CL-AquaPipe Mentés</title></head>
-                        <body style="font-family:sans-serif;background:#0B2545;color:#fff;padding:24px;text-align:center;">
-                        <h2 style="color:#FFD54F;">📁 Mentés a telefon fájlkezelőjébe</h2>
-                        <p>Válassza ki a célmappát a telefonon! Ezen belül automatikusan létrejön:<br><b>CL-AquaPipe Dok. / {ev_s} / {kat_s} / {cs_n}</b></p>
-                        <button id="go" onclick="ment()" style="padding:16px 24px;font-size:17px;font-weight:bold;background:#FFD54F;color:#0B2545;border:none;border-radius:10px;cursor:pointer;">📂 Fájlkezelő megnyitása és mentés</button>
-                        <p id="st" style="margin-top:18px;font-size:16px;color:#81C784;"></p>
-                        <script>
-                        const F = ${{JSON.stringify(ADATOK)}};
-                        async function ment() {{
-                            const st = document.getElementById('st');
-                            if (!window.showDirectoryPicker) {{
-                                st.style.color = '#FF8A80';
-                                st.innerText = '⚠️ Ez a böngésző (pl. iPhone Safari) nem támogatja a közvetlen mappaválasztót. Lépjen vissza és használja az egyedi PDF vagy ZIP letöltést!';
-                                return;
+                    const LIST = {js_files};
+                    async function mentAndroidFajlkezelobe() {{
+                        const msg = document.getElementById('sh_msg');
+                        try {{
+                            const fileObjs = LIST.map(it => {{
+                                const bin = atob(it.b64); const u8 = new Uint8Array(bin.length);
+                                for (let j = 0; j < bin.length; j++) u8[j] = bin.charCodeAt(j);
+                                return new File([u8], it.name, {{ type: it.mime }});
+                            }});
+                            if (navigator.canShare && navigator.canShare({{ files: fileObjs }})) {{
+                                await navigator.share({{
+                                    files: fileObjs,
+                                    title: 'CL-AquaPipe Dok. / {ev_s} / {kat_s}',
+                                    text: '{cs_n} dokumentumcsomag'
+                                }});
+                                msg.innerText = '✅ Sikeresen átadva a telefon Fájlkezelőjének!';
+                            }} else {{
+                                msg.style.color = '#B71C1C';
+                                msg.innerText = 'ℹ️ Használja az alábbi közvetlen letöltő gombokat!';
                             }}
-                            try {{
-                                const root = await window.showDirectoryPicker({{ mode: 'readwrite' }});
-                                st.innerText = '⏳ Mappák létrehozása és fájlok másolása...';
-                                const d1 = await root.getDirectoryHandle('CL-AquaPipe Dok.', {{ create: true }});
-                                for (const it of F) {{
-                                    let cur = d1;
-                                    for (let i = 0; i < it.path.length - 1; i++) cur = await cur.getDirectoryHandle(it.path[i], {{ create: true }});
-                                    const fh = await cur.getFileHandle(it.path[it.path.length - 1], {{ create: true }});
-                                    const wr = await fh.createWritable();
-                                    const bin = atob(it.b64); const u8 = new Uint8Array(bin.length);
-                                    for (let j = 0; j < bin.length; j++) u8[j] = bin.charCodeAt(j);
-                                    await wr.write(u8); await wr.close();
-                                }}
-                                st.innerText = '✅ KÉSZ! Minden fájl elmentve: CL-AquaPipe Dok. / {ev_s} / {kat_s} / {cs_n}';
-                            }} catch(e) {{
-                                st.style.color = '#FFD54F';
-                                st.innerText = 'ℹ️ Mappaválasztás megszakítva.';
-                            }}
+                        }} catch(e) {{
+                            msg.innerText = 'ℹ️ Művelet megszakítva.';
                         }}
-                        <\/script></body></html>`;
-                        const blob = new Blob([html], {{ type: 'text/html' }});
-                        window.open(URL.createObjectURL(blob), '_blank');
                     }}
                     </script>
-                    """, height=68)
-                    for rl, ab in f_lista:
-                        if rl[0] == "Dokumentumok_PDF":
-                            st.download_button(f"📄 {rl[-1]} (közvetlen PDF letöltés)", data=ab, file_name=rl[-1], mime="application/pdf", use_container_width=True, key=f"dlpdf_{tab_jel}_{ssz}_{rl[-1]}")
+                    """, height=82)
+
+                    # 2. Kozvetlen egyedi fajl letoltesek (PDF-ek es fotok kulon-kulon, ZIP nelkul!)
+                    for idx_m, (rl, ab) in enumerate(f_lista):
+                        f_nev_ki = f"{ev_s}_{kat_s}_{cs_n}_{rl[-1]}".replace(" ", "_")
+                        mime_ki = "application/pdf" if rl[-1].lower().endswith(".pdf") else "image/jpeg"
+                        ikon_ki = "📄" if mime_ki == "application/pdf" else "🖼️"
+                        st.download_button(
+                            f"{ikon_ki} {rl[0]} / {rl[-1]}",
+                            data=ab,
+                            file_name=f_nev_ki,
+                            mime=mime_ki,
+                            use_container_width=True,
+                            key=f"dlone_{tab_jel}_{ssz}_{idx_m}"
+                        )
             if not sztornozott:
                 if b4.button("🚫 Sztornó", key=f"sz_{tab_jel}_{ssz}", use_container_width=True):
                     st.session_state["sztorno_ssz"] = ssz
