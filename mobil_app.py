@@ -1270,31 +1270,45 @@ elif st.session_state["aktiv_oldal"] == "mentett_dok":
     # 4. FŐNÉZET: PROJEKTEK ÉS SOS MUNKÁK KÜLÖN LAPFÜLÖN + KERESŐSÁV
     kereses = st.text_input("🔍 Keresés név, dátum vagy sorszám szerint:", placeholder="pl. Minta Mihály, 2026.12., CLA-2026-0001")
 
-    def eszkozre_ment_csomag(cs_elem: dict):
-        _od = os.path.join(os.path.expanduser("~"), "OneDrive", "Desktop"); alap_gyoker = os.path.join(_od if os.path.exists(_od) else os.path.join(os.path.expanduser("~"), "Desktop"), "CL-AquaPipe_Dokumentumok")
-        kat_mappa = "SOS_Munkak" if cs_elem.get("kategoria") == "SOS" else "Projektek"
+    def eszkozre_ment_csomag(cs_elem: dict, kategoria_override: str = ""):
+        ev_str = datetime.now().strftime("%Y")
+        is_sos = (kategoria_override == "SOS") or (cs_elem.get("kategoria") == "SOS")
+        kat_mappa = "SOS Munkák" if is_sos else "Projektek"
         u_nev = km.biztonsagos_nev(cs_elem.get("ugyfel", {}).get("nev", "Ugyfel"))
-        cs_mappa = os.path.join(alap_gyoker, kat_mappa, f"{cs_elem['sorszam']}_{u_nev}")
-        pdf_m = os.path.join(cs_mappa, "Dokumentumok_PDF")
-        os.makedirs(pdf_m, exist_ok=True)
+        cs_nev = f"{cs_elem['sorszam']}_{u_nev}"
+
+        # Osszes fajl begyujtese memoriaba (mobilhoz es PC-hez egyarant)
+        fajlok_mem = []
         for dk in cs_elem.get("dokumentumok", []):
             try:
                 b = _dosszie_dl(dk["utvonal"])
-                open(os.path.join(pdf_m, dk["fajlnev"]), "wb").write(b)
+                fajlok_mem.append((["Dokumentumok_PDF", dk["fajlnev"]], b))
             except Exception:
                 pass
-        for kulcs, alm in [("fotok_elotte", "Fotok_Elotte"), ("fotok_kozben", "Fotok_Kozben"), ("fotok_utana", "Fotok_Utana")]:
+        for kulcs, alm in [("elotte_fotok", "Fotok_Elotte"), ("fotok_elotte", "Fotok_Elotte"), ("fotok_kozben", "Fotok_Kozben"), ("fotok_utana", "Fotok_Utana")]:
             fl = cs_elem.get(kulcs, [])
             if fl:
-                fm = os.path.join(cs_mappa, alm)
-                os.makedirs(fm, exist_ok=True)
                 for fi, fk in enumerate(fl):
                     try:
                         kb = _dosszie_dl(fk["utvonal"])
-                        open(os.path.join(fm, f"{fi+1}_{km.biztonsagos_nev(fk['nev'])}.jpg"), "wb").write(kb)
+                        fajlok_mem.append(([alm, f"{fi+1}_{km.biztonsagos_nev(fk.get('nev','foto'))}.jpg"], kb))
                     except Exception:
                         pass
-        return cs_mappa
+
+        # Ha van helyi Windows Desktop mappa (PC), kozvetlenul oda is kimenti
+        helyi_desk = os.path.join(os.path.expanduser("~"), "OneDrive", "Desktop")
+        if not os.path.exists(helyi_desk):
+            helyi_desk = os.path.join(os.path.expanduser("~"), "Desktop")
+        if os.name == "nt" and os.path.exists(helyi_desk):
+            cs_mappa = os.path.join(helyi_desk, "CL-AquaPipe Dok.", ev_str, kat_mappa, cs_nev)
+            os.makedirs(cs_mappa, exist_ok=True)
+            for rel_lista, adat_b in fajlok_mem:
+                cel_f = os.path.join(cs_mappa, *rel_lista)
+                os.makedirs(os.path.dirname(cel_f), exist_ok=True)
+                open(cel_f, "wb").write(adat_b)
+            return f"CL-AquaPipe Dok.\\{ev_str}\\{kat_mappa}\\{cs_nev}", fajlok_mem, ev_str, kat_mappa, cs_nev
+
+        return f"CL-AquaPipe Dok./{ev_str}/{kat_mappa}/{cs_nev}", fajlok_mem, ev_str, kat_mappa, cs_nev
 
     def csomag_lista_megjelenit(szurt_lista: list, tab_jel: str):
         if not szurt_lista:
@@ -1317,8 +1331,57 @@ elif st.session_state["aktiv_oldal"] == "mentett_dok":
                 st.session_state["fv_kepek"] = []
                 st.rerun()
             if b3.button("💾 Mentés eszközre", key=f"sv_{tab_jel}_{ssz}", use_container_width=True):
-                mentett_ut = eszkozre_ment_csomag(cs)
-                st.success(f"✅ Elmentve a készülékre: {mentett_ut}")
+                st.session_state["mobil_mentes_ssz"] = ssz
+                st.session_state["mobil_mentes_tab"] = tab_jel
+            if st.session_state.get("mobil_mentes_ssz") == ssz and st.session_state.get("mobil_mentes_tab") == tab_jel:
+                kat_ov = "SOS" if tab_jel == "sos" else "PROJ"
+                mentett_ut, f_lista, ev_s, kat_s, cs_n = eszkozre_ment_csomag(cs, kat_ov)
+                if os.name == "nt":
+                    st.success(f"✅ Elmentve a PC-re: {mentett_ut}")
+                zbuf = BytesIO()
+                with zipfile.ZipFile(zbuf, "w", zipfile.ZIP_DEFLATED) as zf:
+                    for rl, ab in f_lista:
+                        zf.writestr(f"CL-AquaPipe Dok./{ev_s}/{kat_s}/{cs_n}/" + "/".join(rl), ab)
+                st.info(f"📁 Célmappa a készüléken: **CL-AquaPipe Dok. / {ev_s} / {kat_s} / {cs_n}** ({len(f_lista)} fájl)")
+                st.download_button(f"📥 Letöltés készülékre ({kat_s} – {cs_n}.zip)", data=zbuf.getvalue(), file_name=f"CL-AquaPipe_Dok_{ev_s}_{kat_s}_{cs_n}.zip", mime="application/zip", use_container_width=True, key=f"dlzip_{tab_jel}_{ssz}")
+                if f_lista:
+                    js_fajlok = json.dumps([{"path": [ev_s, kat_s, cs_n] + rl, "b64": base64.b64encode(ab).decode("ascii")} for rl, ab in f_lista])
+                    components.html(f"""
+                    <button id="fs_btn" onclick="mentMappaba()" style="width:100%;padding:12px;background:#0B2545;color:#D4AF37;border:2px solid #D4AF37;border-radius:8px;font-weight:bold;font-size:15px;cursor:pointer;">
+                        📱 Valódi mappa létrehozása telefonon (CL-AquaPipe Dok. / {ev_s} / {kat_s})
+                    </button>
+                    <div id="fs_msg" style="color:#1B5E20;font-weight:bold;margin-top:6px;font-family:sans-serif;font-size:14px;"></div>
+                    <script>
+                    const ADATOK = {js_fajlok};
+                    async function mentMappaba() {{
+                        const msg = document.getElementById('fs_msg');
+                        if (!window.showDirectoryPicker) {{
+                            msg.innerText = 'ℹ️ Ez a böngésző a fenti ZIP letöltést támogatja (iPhone / Safari).';
+                            return;
+                        }}
+                        try {{
+                            const root = await window.showDirectoryPicker({{ mode: 'readwrite' }});
+                            const dokDir = await root.getDirectoryHandle('CL-AquaPipe Dok.', {{ create: true }});
+                            for (const item of ADATOK) {{
+                                let cur = dokDir;
+                                for (let i = 0; i < item.path.length - 1; i++) {{
+                                    cur = await cur.getDirectoryHandle(item.path[i], {{ create: true }});
+                                }}
+                                const fh = await cur.getFileHandle(item.path[item.path.length - 1], {{ create: true }});
+                                const wr = await fh.createWritable();
+                                const bin = atob(item.b64);
+                                const arr = new Uint8Array(bin.length);
+                                for (let j = 0; j < bin.length; j++) arr[j] = bin.charCodeAt(j);
+                                await wr.write(arr);
+                                await wr.close();
+                            }}
+                            msg.innerText = '✅ KÉSZ! Létrehozva: CL-AquaPipe Dok. / {ev_s} / {kat_s} / {cs_n}';
+                        }} catch (e) {{
+                            msg.innerText = '⚠️ Mappaválasztás megszakítva vagy nem engedélyezett.';
+                        }}
+                    }}
+                    </script>
+                    """, height=95)
             if not sztornozott:
                 if b4.button("🚫 Sztornó", key=f"sz_{tab_jel}_{ssz}", use_container_width=True):
                     st.session_state["sztorno_ssz"] = ssz
