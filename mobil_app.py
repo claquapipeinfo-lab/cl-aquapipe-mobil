@@ -1352,31 +1352,34 @@ elif st.session_state["aktiv_oldal"] == "mentett_dok":
                 f_lista, ev_s, kat_s, cs_n = _gyujt_csomag_fajlok(cs, kat_ov)
                 st.info(f"📁 Célkategória: **CL-AquaPipe Dok. / {ev_s} / {kat_s} / {cs_n}** ({len(f_lista)} fájl)")
                 if f_lista:
-                    # 1. Teljes adatcsomag direkt base64 data-URL letoltes (PWA-ban es mobil bongeszoben is 100%-osan mukodik!)
                     zbuf = BytesIO()
                     with zipfile.ZipFile(zbuf, "w", zipfile.ZIP_DEFLATED) as zf:
                         for rl, ab in f_lista:
                             zf.writestr(f"CL-AquaPipe Dok./{ev_s}/{kat_s}/{cs_n}/" + "/".join(rl), ab)
-                    zb64 = base64.b64encode(zbuf.getvalue()).decode("ascii")
                     zip_nev = f"CL-AquaPipe_Dok_{ev_s}_{kat_s}_{cs_n}.zip".replace(" ", "_")
-                    html_linkek = f"""
-                    <div style="display:flex;flex-direction:column;gap:8px;margin:8px 0;">
-                        <a href="data:application/zip;base64,{zb64}" download="{zip_nev}" style="display:block;text-align:center;padding:14px;background:#0B2545;color:#FFD54F;border:2px solid #FFD54F;border-radius:10px;font-weight:bold;text-decoration:none;font-size:15px;">
-                            📦 Teljes adatcsomag mentése telefonra ({zip_nev})
-                        </a>
-                    """
-                    for rl, ab in f_lista:
+                    zip_ut = f"temp_letoltes/{zip_nev}"
+                    sb.storage.from_(km.BUCKET_NEV).upload(zip_ut, zbuf.getvalue(), {"content-type": "application/zip", "x-upsert": "true"})
+                    res_z = sb.storage.from_(km.BUCKET_NEV).create_signed_url(zip_ut, 3600, {"download": zip_nev})
+                    zip_url = res_z.get("signedURL") or res_z.get("signedUrl") or ""
+
+                    linkek = f"""<div style="display:flex;flex-direction:column;gap:8px;margin:8px 0;">
+                    <a href="{zip_url}" target="_blank" rel="noopener" style="display:block;text-align:center;padding:14px;background:#0B2545;color:#FFD54F;border:2px solid #FFD54F;border-radius:10px;font-weight:bold;text-decoration:none;font-size:15px;">
+                        📦 Teljes adatcsomag letöltése telefonra ({zip_nev})
+                    </a>"""
+
+                    for idx_m, (rl, ab) in enumerate(f_lista):
                         f_nev_ki = f"{ev_s}_{kat_s}_{cs_n}_{rl[-1]}".replace(" ", "_")
                         mime_ki = "application/pdf" if rl[-1].lower().endswith(".pdf") else "image/jpeg"
-                        fb64 = base64.b64encode(ab).decode("ascii")
+                        f_ut = f"temp_letoltes/{f_nev_ki}"
+                        sb.storage.from_(km.BUCKET_NEV).upload(f_ut, ab, {"content-type": mime_ki, "x-upsert": "true"})
+                        res_f = sb.storage.from_(km.BUCKET_NEV).create_signed_url(f_ut, 3600, {"download": f_nev_ki})
+                        f_url = res_f.get("signedURL") or res_f.get("signedUrl") or ""
                         ikon_ki = "📄" if mime_ki == "application/pdf" else "🖼️"
-                        html_linkek += f"""
-                        <a href="data:{mime_ki};base64,{fb64}" download="{f_nev_ki}" style="display:block;text-align:center;padding:10px;background:#1E3A5F;color:#FFFFFF;border:1px solid #90CAF9;border-radius:8px;font-weight:600;text-decoration:none;font-size:14px;">
-                            {ikon_ki} {rl[-1]} mentése telefonra
-                        </a>
-                        """
-                    html_linkek += "</div>"
-                    st.markdown(html_linkek, unsafe_allow_html=True)
+                        linkek += f"""<a href="{f_url}" target="_blank" rel="noopener" style="display:block;text-align:center;padding:11px;background:#1E3A5F;color:#FFFFFF;border:1px solid #90CAF9;border-radius:8px;font-weight:600;text-decoration:none;font-size:14px;">
+                            {ikon_ki} {rl[-1]} letöltése telefonra
+                        </a>"""
+                    linkek += "</div>"
+                    st.markdown(linkek, unsafe_allow_html=True)
                 else:
                     st.warning("⚠️ Ehhez az adatcsomaghoz még nincs csatolt PDF vagy fotó.")
             if not sztornozott:
