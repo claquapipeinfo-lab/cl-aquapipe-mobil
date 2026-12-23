@@ -1352,58 +1352,33 @@ elif st.session_state["aktiv_oldal"] == "mentett_dok":
                 f_lista, ev_s, kat_s, cs_n = _gyujt_csomag_fajlok(cs, kat_ov)
                 st.info(f"📁 Célkategória: **CL-AquaPipe Dok. / {ev_s} / {kat_s} / {cs_n}** ({len(f_lista)} fájl)")
                 if f_lista:
-                    # 1. Android / iOS nativ rendszer-megoszto -> "Mentes Fajlkezelobe / Fajlokba" (mappavalasztoval!)
-                    js_files = json.dumps([{
-                        "name": f"{ev_s}_{kat_s}_{cs_n}_{rl[-1]}".replace(" ", "_"),
-                        "mime": "application/pdf" if rl[-1].lower().endswith(".pdf") else "image/jpeg",
-                        "b64": base64.b64encode(ab).decode("ascii")
-                    } for rl, ab in f_lista])
-                    components.html(f"""
-                    <button onclick="mentAndroidFajlkezelobe()" style="width:100%;padding:14px;background:#0B2545;color:#FFD54F;border:2px solid #FFD54F;border-radius:10px;font-weight:bold;font-size:15px;cursor:pointer;">
-                        📲 Mentés telefon Fájlkezelőjébe (Mappaválasztással)
-                    </button>
-                    <div id="sh_msg" style="color:#1B5E20;font-weight:bold;margin-top:6px;font-family:sans-serif;font-size:13px;"></div>
-                    <script>
-                    const LIST = {js_files};
-                    async function mentAndroidFajlkezelobe() {{
-                        const msg = document.getElementById('sh_msg');
-                        try {{
-                            const fileObjs = LIST.map(it => {{
-                                const bin = atob(it.b64); const u8 = new Uint8Array(bin.length);
-                                for (let j = 0; j < bin.length; j++) u8[j] = bin.charCodeAt(j);
-                                return new File([u8], it.name, {{ type: it.mime }});
-                            }});
-                            if (navigator.canShare && navigator.canShare({{ files: fileObjs }})) {{
-                                await navigator.share({{
-                                    files: fileObjs,
-                                    title: 'CL-AquaPipe Dok. / {ev_s} / {kat_s}',
-                                    text: '{cs_n} dokumentumcsomag'
-                                }});
-                                msg.innerText = '✅ Sikeresen átadva a telefon Fájlkezelőjének!';
-                            }} else {{
-                                msg.style.color = '#B71C1C';
-                                msg.innerText = 'ℹ️ Használja az alábbi közvetlen letöltő gombokat!';
-                            }}
-                        }} catch(e) {{
-                            msg.innerText = 'ℹ️ Művelet megszakítva.';
-                        }}
-                    }}
-                    </script>
-                    """, height=82)
-
-                    # 2. Kozvetlen egyedi fajl letoltesek (PDF-ek es fotok kulon-kulon, ZIP nelkul!)
-                    for idx_m, (rl, ab) in enumerate(f_lista):
+                    # 1. Teljes adatcsomag direkt base64 data-URL letoltes (PWA-ban es mobil bongeszoben is 100%-osan mukodik!)
+                    zbuf = BytesIO()
+                    with zipfile.ZipFile(zbuf, "w", zipfile.ZIP_DEFLATED) as zf:
+                        for rl, ab in f_lista:
+                            zf.writestr(f"CL-AquaPipe Dok./{ev_s}/{kat_s}/{cs_n}/" + "/".join(rl), ab)
+                    zb64 = base64.b64encode(zbuf.getvalue()).decode("ascii")
+                    zip_nev = f"CL-AquaPipe_Dok_{ev_s}_{kat_s}_{cs_n}.zip".replace(" ", "_")
+                    html_linkek = f"""
+                    <div style="display:flex;flex-direction:column;gap:8px;margin:8px 0;">
+                        <a href="data:application/zip;base64,{zb64}" download="{zip_nev}" style="display:block;text-align:center;padding:14px;background:#0B2545;color:#FFD54F;border:2px solid #FFD54F;border-radius:10px;font-weight:bold;text-decoration:none;font-size:15px;">
+                            📦 Teljes adatcsomag mentése telefonra ({zip_nev})
+                        </a>
+                    """
+                    for rl, ab in f_lista:
                         f_nev_ki = f"{ev_s}_{kat_s}_{cs_n}_{rl[-1]}".replace(" ", "_")
                         mime_ki = "application/pdf" if rl[-1].lower().endswith(".pdf") else "image/jpeg"
+                        fb64 = base64.b64encode(ab).decode("ascii")
                         ikon_ki = "📄" if mime_ki == "application/pdf" else "🖼️"
-                        st.download_button(
-                            f"{ikon_ki} {rl[0]} / {rl[-1]}",
-                            data=ab,
-                            file_name=f_nev_ki,
-                            mime=mime_ki,
-                            use_container_width=True,
-                            key=f"dlone_{tab_jel}_{ssz}_{idx_m}"
-                        )
+                        html_linkek += f"""
+                        <a href="data:{mime_ki};base64,{fb64}" download="{f_nev_ki}" style="display:block;text-align:center;padding:10px;background:#1E3A5F;color:#FFFFFF;border:1px solid #90CAF9;border-radius:8px;font-weight:600;text-decoration:none;font-size:14px;">
+                            {ikon_ki} {rl[-1]} mentése telefonra
+                        </a>
+                        """
+                    html_linkek += "</div>"
+                    st.markdown(html_linkek, unsafe_allow_html=True)
+                else:
+                    st.warning("⚠️ Ehhez az adatcsomaghoz még nincs csatolt PDF vagy fotó.")
             if not sztornozott:
                 if b4.button("🚫 Sztornó", key=f"sz_{tab_jel}_{ssz}", use_container_width=True):
                     st.session_state["sztorno_ssz"] = ssz
