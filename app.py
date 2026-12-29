@@ -2090,13 +2090,15 @@ elif st.session_state["aktiv_oldal"] == "utvonaltervezo":
         cel_cim = cim_6 if cim_6 else cel_cim_egyedi.strip() 
         if cel_cim: 
             gmaps_url = "https://www.google.com/maps/dir/?api=1" + amp + f"origin={_up.quote(indulas.strip())}" + amp + f"destination={_up.quote(cel_cim)}" + amp + "travelmode=driving"
-            st.markdown(f"<a href='{gmaps_url}' target='_blank' style='display:block;text-align:center;background:#D4AF37;color:#0B2545;padding:12px;border-radius:10px;font-weight:800;text-decoration:none;margin:8px 0;'>🗺️ ÚTVONAL MEGNYITÁSA GOOGLE TÉRKÉPEN</a>", unsafe_allow_html=True) 
+            nav_url = "https://google.com" + _up.quote(indulas.strip()) + amp + "daddr=" + _up.quote(cel_cim)
+            st.link_button("🗺️ ÚTVONAL MEGNYITÁSA GOOGLE TÉRKÉPEN", gmaps_url, type="primary", use_container_width=True)
+            st.link_button("🧭 KÖZVETLEN NAVIGÁCIÓ INDÍTÁSA (MOBIL GPS)", nav_url, use_container_width=True)
             st.code(gmaps_url, language=None) 
         if st.button("🧮 KALKULÁCIÓ (Km, Útidő & Kiszállási díj)", type="primary", use_container_width=True, key="utv_kalk_btn"): 
             if not cel_cim: 
                 st.warning("Adj meg vagy válassz ki egy célállomást a kalkulációhoz!") 
             else: 
-                import urllib.request as _ur_k; exec(open("terkep_es_penzugy.py",encoding="utf-8").read(), tp.__dict__); import urllib.request as _ur_k; exec(open("terkep_es_penzugy.py",encoding="utf-8").read(), tp.__dict__); p1, p2 = tp._koord(indulas.strip()), tp._koord(cel_cim) 
+                import urllib.request as _ur_k; import terkep_es_penzugy as tp; p1, p2 = tp._koord(indulas.strip()), tp._koord(cel_cim) 
                 if p1 and p2: 
                     try: 
                         ou = f"http:" + "//" + "/" .join(["router.project-osrm.org", "route", "v1", "driving", ""]) + f"{p1[0]},{p1[1]};{p2[0]},{p2[1]}?overview=false" 
@@ -2122,7 +2124,7 @@ elif st.session_state["aktiv_oldal"] == "utvonaltervezo":
             st.info("📌 Megállók: " + " -> ".join(napi_cimek)) 
             wp = pipe.join(napi_cimek[:-1]) 
             korut_url = ("https://www.google.com/maps/dir/?api=1" + amp + f"origin={_up.quote(indulas.strip())}" + amp + f"destination={_up.quote(napi_cimek[-1])}" + amp + f"waypoints={_up.quote(wp)}" + amp + "travelmode=driving") if wp else ("https://www.google.com/maps/dir/?api=1" + amp + f"origin={_up.quote(indulas.strip())}" + amp + f"destination={_up.quote(napi_cimek[0])}" + amp + "travelmode=driving")
-            st.markdown(f"<a href='{korut_url}' target='_blank' style='display:block;text-align:center;background:#FFFFFF;color:#0B2545;border:2px solid #D4AF37;padding:10px;border-radius:10px;font-weight:800;text-decoration:none;'>🚐 TELJES NAPI KÖRÚT INDÍTÁSA GOOGLE TÉRKÉPEN</a>", unsafe_allow_html=True) 
+            st.link_button("🚐 TELJES NAPI KÖRÚT INDÍTÁSA GOOGLE TÉRKÉPEN", korut_url, use_container_width=True)
         else: 
             st.caption("Ezen a napon nincs címmel rögzített munka a naptárban.") 
     with uc2: 
