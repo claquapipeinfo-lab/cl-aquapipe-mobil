@@ -3,17 +3,31 @@ import os
 import streamlit as st
 import kozos_motor as km
 
-if "mob_raktar_init" not in st.session_state:
+if "mob_felho_szinkron_kesz" not in st.session_state:
     try:
         _sb_m = km.get_sb()
         if _sb_m is not None:
-            _rdb_b = _sb_m.storage.from_(km.BUCKET_NEV).download("rendszer/epuletgepeszet_raktar.db")
-            if _rdb_b and len(_rdb_b) > 100:
-                os.makedirs("Helyi_Adatbazis", exist_ok=True)
-                with open(os.path.join("Helyi_Adatbazis", "epuletgepeszet_raktar.db"), "wb") as _rf:
-                    _rf.write(_rdb_b)
+            for _fn in [
+                "vallalkozoi_profil.json", "admin_elrendezes.json", "dokumentum_csomagok.json",
+                "ugyfelek_helyi.json", "naptar_adatok.json", "raktar_keszlet.json",
+            ]:
+                try:
+                    _b = _sb_m.storage.from_(km.BUCKET_NEV).download(f"rendszer/{_fn}")
+                    if _b and len(_b) > 2:
+                        with open(_fn, "wb") as _f:
+                            _f.write(_b)
+                except Exception:
+                    pass
+            try:
+                _rdb_b = _sb_m.storage.from_(km.BUCKET_NEV).download("rendszer/epuletgepeszet_raktar.db")
+                if _rdb_b and len(_rdb_b) > 100:
+                    os.makedirs("Helyi_Adatbazis", exist_ok=True)
+                    with open(os.path.join("Helyi_Adatbazis", "epuletgepeszet_raktar.db"), "wb") as _rf:
+                        _rf.write(_rdb_b)
+            except Exception:
+                pass
     except Exception:
         pass
-    st.session_state["mob_raktar_init"] = True
+    st.session_state["mob_felho_szinkron_kesz"] = True
 
 import app
