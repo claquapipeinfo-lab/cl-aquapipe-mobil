@@ -12,6 +12,7 @@ if "mob_felho_szinkron_kesz" not in st.session_state:
             for _fn in [
                 "vallalkozoi_profil.json", "admin_elrendezes.json", "dokumentum_csomagok.json",
                 "ugyfelek_helyi.json", "naptar_adatok.json", "raktar_keszlet.json",
+                "google_oauth.json",
             ]:
                 try:
                     _b = _sb_m.storage.from_(km.BUCKET_NEV).download(f"rendszer/{_fn}")
