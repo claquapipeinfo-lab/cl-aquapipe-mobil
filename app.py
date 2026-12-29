@@ -2090,9 +2090,10 @@ elif st.session_state["aktiv_oldal"] == "utvonaltervezo":
         cel_cim = cim_6 if cim_6 else cel_cim_egyedi.strip() 
         if cel_cim: 
             gmaps_url = "https://www.google.com/maps/dir/?api=1" + amp + f"origin={_up.quote(indulas.strip())}" + amp + f"destination={_up.quote(cel_cim)}" + amp + "travelmode=driving"
-            nav_url = "https://google.com" + _up.quote(indulas.strip()) + amp + "daddr=" + _up.quote(cel_cim)
+            nav_url = "google.navigation:q=" + _up.quote(cel_cim)
             st.link_button("🗺️ ÚTVONAL MEGNYITÁSA GOOGLE TÉRKÉPEN", gmaps_url, type="primary", use_container_width=True)
-            st.link_button("🧭 KÖZVETLEN NAVIGÁCIÓ INDÍTÁSA (MOBIL GPS)", nav_url, use_container_width=True)
+            st.link_button("🧭 KÖZVETLEN NAVIGÁCIÓ INDÍTÁSA (ANDROID GPS)", nav_url, type="primary", use_container_width=True)
+            st.link_button("📍 HELYSZÍN MEGNYITÁSA TÉRKÉPEN (GEO)", "geo:0,0?q=" + _up.quote(cel_cim), use_container_width=True)
             st.code(gmaps_url, language=None) 
         if st.button("🧮 KALKULÁCIÓ (Km, Útidő & Kiszállási díj)", type="primary", use_container_width=True, key="utv_kalk_btn"): 
             if not cel_cim: 
