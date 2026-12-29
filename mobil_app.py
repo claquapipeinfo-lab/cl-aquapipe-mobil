@@ -32,4 +32,5 @@ if "mob_felho_szinkron_kesz" not in st.session_state:
         pass
     st.session_state["mob_felho_szinkron_kesz"] = True
 
-import app
+with open("app.py", "r", encoding="utf-8") as _app_f:
+    exec(compile(_app_f.read(), "app.py", "exec"), globals())
