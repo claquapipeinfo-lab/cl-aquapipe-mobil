@@ -5,3 +5,6 @@ pillow
 pymupdf
 qrcode
 httpx
+pandas
+openpyxl
+google-genai
