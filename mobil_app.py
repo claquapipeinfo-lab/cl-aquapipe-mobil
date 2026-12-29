@@ -3,6 +3,8 @@ import os
 import streamlit as st
 import kozos_motor as km
 
+st.session_state["intro_lejatszva"] = True
+
 if "mob_felho_szinkron_kesz" not in st.session_state:
     try:
         _sb_m = km.get_sb()
