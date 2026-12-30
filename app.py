@@ -2090,10 +2090,10 @@ elif st.session_state["aktiv_oldal"] == "utvonaltervezo":
         cel_cim = cim_6 if cim_6 else cel_cim_egyedi.strip() 
         if cel_cim: 
             gmaps_url = "https://www.google.com/maps/dir/?api=1" + amp + f"origin={_up.quote(indulas.strip())}" + amp + f"destination={_up.quote(cel_cim)}" + amp + "travelmode=driving"
-            nav_url = "intent://https://google.com" + _up.quote(indulas.strip()) + amp + "daddr=" + _up.quote(cel_cim) + "#Intent;scheme=https;package=com.google.android.apps.maps;end"
-            st.link_button("🗺️ ÚTVONAL MEGNYITÁSA GOOGLE TÉRKÉPEN", gmaps_url, type="primary", use_container_width=True)
-            st.markdown(f"<a href='{nav_url}' target='_blank' rel='noopener noreferrer' style='display:block;text-align:center;background:#16A34A;color:#FFFFFF;padding:14px;border-radius:10px;font-weight:800;text-decoration:none;margin:8px 0;'>🧭 INDÍTÁS GOOGLE TÉRKÉP ALKALMAZÁSBAN (ANDROID)</a>", unsafe_allow_html=True)
-            st.code(gmaps_url, language=None) 
+            nav_url = "https://maps.google." + "com/maps?saddr=" + _up.quote(indulas.strip()) + amp + "daddr=" + _up.quote(cel_cim) + amp + "dirflg=d"
+            st.markdown(f"<a href='{nav_url}' target='_top' style='display:block;text-align:center;background:#16A34A;color:#FFFFFF;padding:14px;border-radius:10px;font-weight:800;text-decoration:none;margin:8px 0;'>🧭 INDÍTÁS GOOGLE TÉRKÉP ALKALMAZÁSBAN (MOBIL GPS)</a>", unsafe_allow_html=True)
+            st.markdown(f"<a href='{gmaps_url}' target='_top' style='display:block;text-align:center;background:#D4AF37;color:#0B2545;padding:12px;border-radius:10px;font-weight:800;text-decoration:none;margin:6px 0;'>🗺️ ÚTVONAL MEGNYITÁSA BÖNGÉSZŐBEN</a>", unsafe_allow_html=True)
+            st.code(nav_url, language=None)
         if st.button("🧮 KALKULÁCIÓ (Km, Útidő & Kiszállási díj)", type="primary", use_container_width=True, key="utv_kalk_btn"): 
             if not cel_cim: 
                 st.warning("Adj meg vagy válassz ki egy célállomást a kalkulációhoz!") 
@@ -2101,7 +2101,7 @@ elif st.session_state["aktiv_oldal"] == "utvonaltervezo":
                 import urllib.request as _ur_k; import terkep_es_penzugy as tp; p1, p2 = tp._koord(indulas.strip()), tp._koord(cel_cim) 
                 if p1 and p2: 
                     try: 
-                        ou = f"http:" + "//" + "/" .join(["router.project-osrm.org", "route", "v1", "driving", ""]) + f"{p1[0]},{p1[1]};{p2[0]},{p2[1]}?overview=false" 
+                        ou = f"http:" + "//" + "/" .join(["router.project-osrm.org", "route", "v1", "driving", ""]) + f"{p1[0]},{p1[1]};{p2[0]},{p2[1]}?overview=full&geometries=geojson" 
                         res = json.loads(_ur_k.urlopen(_ur_k.Request(ou, headers={"User-Agent": "CL/1"}), timeout=8).read().decode()) 
                         if res.get("code") == "Ok" and res.get("routes"): 
                             km_val = round(res["routes"][0]["distance"] / 1000.0, 1) 
@@ -2110,6 +2110,9 @@ elif st.session_state["aktiv_oldal"] == "utvonaltervezo":
                             st.session_state["utv_pc"] = pc_val 
                             st.session_state["utv_tav"] = float(km_val) 
                             st.session_state["utv_utvonal_txt"] = f"{indulas.strip()} -> {cel_cim}" 
+                            st.session_state["utv_p1"] = p1
+                            st.session_state["utv_p2"] = p2
+                            st.session_state["utv_coords"] = res["routes"][0].get("geometry", {}).get("coordinates", [])
                             st.rerun() 
                     except Exception as ex: 
                         st.error(f"Útvonal-lekérdezési hiba: {ex}") 
@@ -2140,6 +2143,12 @@ elif st.session_state["aktiv_oldal"] == "utvonaltervezo":
         except Exception: pass 
         if st.session_state.get("utv_km"): 
             st.info(f"📍 Kalkulált útvonal: {st.session_state.get('utv_utvonal_txt', '')} | 📏 {st.session_state['utv_km']} km | ⏱️ ~{st.session_state.get('utv_pc', 0)} perc (egyirányú)") 
+            if st.session_state.get("utv_p1") and st.session_state.get("utv_p2"):
+                import streamlit.components.v1 as _stc
+                _p1, _p2 = st.session_state["utv_p1"], st.session_state["utv_p2"]
+                _pts = [[c[1], c[0]] for c in st.session_state.get("utv_coords", [])] or [[_p1[1], _p1[0]], [_p2[1], _p2[0]]]
+                _html_map = '<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><div id="m" style="height:260px;border-radius:10px;border:2px solid #D4AF37;"></div><script>var map=L.map("m");L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18}).addTo(map);var pts=__PTS__;var pl=L.polyline(pts,{color:"#2563EB",weight:5}).addTo(map);L.marker(pts[0]).addTo(map).bindPopup("Indulás");L.marker(pts[pts.length-1]).addTo(map).bindPopup("Célállomás");map.fitBounds(pl.getBounds(),{padding:[25,25]});</script>'.replace("__PTS__", json.dumps(_pts))
+                _stc.html(_html_map, height=270)
         tav_egyirany = st.number_input("Egyirányú távolság (km):", min_value=0.0, value=float(st.session_state.get("utv_tav", 0.0)), step=0.5, key="utv_tav") 
         oda_vissza = st.checkbox("Oda-vissza út (2x km)", value=bool(dc.get("oda_vissza", 1) == 1), key="utv_ov") 
         ss = float(dc.get("sos_szorzo") or 1.5) 
