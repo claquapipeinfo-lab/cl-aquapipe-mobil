@@ -1,0 +1,15 @@
+apply plugin: 'com.android.application'
+android {
+    namespace "hu.claquapipe.terep"
+    compileSdkVersion 34
+    defaultConfig {
+        applicationId "hu.claquapipe.terep"
+        minSdkVersion 24
+        targetSdkVersion 34
+        versionCode 1
+        versionName "1.0"
+    }
+    buildTypes {
+        release { minifyEnabled false }
+    }
+}
