@@ -19,6 +19,7 @@ jobs:
       - name: Generate Custom Logo Icons & Adaptive Launcher XML
         working-directory: android_projekt/app/src/main
         run: |
+          pip install pillow
           python3 -c '
           import base64, os, shutil
           from PIL import Image
