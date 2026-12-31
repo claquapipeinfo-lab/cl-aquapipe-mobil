@@ -16,19 +16,48 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.5'
-      - name: Generate Valid AndroidManifest
+      - name: Generate Custom Logo Icons & Adaptive Launcher XML
         working-directory: android_projekt/app/src/main
         run: |
           python3 -c '
-          import base64
+          import base64, os, shutil
+          from PIL import Image
+
+          src_logo = "../../../../logo.png"
+          if not os.path.exists(src_logo) and os.path.exists("../../../../static/logo.png"):
+              src_logo = "../../../../static/logo.png"
+
+          sizes = {"mipmap-mdpi": 48, "mipmap-hdpi": 72, "mipmap-xhdpi": 96, "mipmap-xxhdpi": 144, "mipmap-xxxhdpi": 192, "drawable": 192}
+          for m, px in sizes.items():
+              os.makedirs(f"res/{m}", exist_ok=True)
+              if os.path.exists(src_logo):
+                  im = Image.open(src_logo).convert("RGBA").resize((px, px), Image.LANCZOS)
+                  im.save(f"res/{m}/ic_launcher.png", "PNG")
+                  im.save(f"res/{m}/ic_launcher_round.png", "PNG")
+                  im.save(f"res/{m}/ic_launcher_foreground.png", "PNG")
+
+          os.makedirs("res/mipmap-anydpi-v26", exist_ok=True)
+          os.makedirs("res/values", exist_ok=True)
           ns = base64.b64decode("aHR0cDovL3NjaGVtYXMuYW5kcm9pZC5jb20vYXBrL3Jlcy9hbmRyb2lk").decode()
-          xml = f"""<?xml version="1.0" encoding="utf-8"?>
+
+          open("res/values/ic_launcher_background.xml", "w").write("""<?xml version="1.0" encoding="utf-8"?>
+          <resources><color name="ic_launcher_background">#0A192F</color></resources>""")
+
+          adaptive_xml = f"""<?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="{ns}">
+              <background android:drawable="@color/ic_launcher_background"/>
+              <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+          </adaptive-icon>"""
+          open("res/mipmap-anydpi-v26/ic_launcher.xml", "w").write(adaptive_xml)
+          open("res/mipmap-anydpi-v26/ic_launcher_round.xml", "w").write(adaptive_xml)
+
+          manifest = f"""<?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="{ns}">
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.CAMERA" />
               <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
               <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-              <application android:label="CL-AquaPipe Terep" android:usesCleartextTraffic="true" android:theme="@android:style/Theme.NoTitleBar">
+              <application android:label="CL-AquaPipe Terep" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:usesCleartextTraffic="true" android:theme="@android:style/Theme.NoTitleBar">
                   <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
@@ -37,7 +66,7 @@ jobs:
                   </activity>
               </application>
           </manifest>"""
-          open("AndroidManifest.xml", "w").write(xml)
+          open("AndroidManifest.xml", "w").write(manifest)
           '
       - name: Accept Android Licenses
         run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
