@@ -8,7 +8,7 @@ import kozos_motor as km
 
 
 def _db_kapcsolat():
-    conn = sqlite3.connect("cl_aquapipe.db")
+    conn = sqlite3.connect("cl_aquapipe.db", timeout=30.0)
     conn.execute(
         """CREATE TABLE IF NOT EXISTS helyszini_naplo (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -83,7 +83,7 @@ def statusz_frissit_mindenhol(sb, megallo, uj_statusz, extra_megjegyzes=""):
 def _raktar_keszlet_listaz():
     tetelek = []
     try:
-        conn = sqlite3.connect("cl_aquapipe.db")
+        conn = sqlite3.connect("cl_aquapipe.db", timeout=30.0)
         rows = conn.execute("SELECT id, megnevezes, mennyiseg, egyseg FROM raktar WHERE mennyiseg > 0 ORDER BY megnevezes").fetchall()
         conn.close()
         for r in rows:
@@ -95,7 +95,7 @@ def _raktar_keszlet_listaz():
 
 def _raktarbol_levon(tetel_id, levonando_db):
     try:
-        conn = sqlite3.connect("cl_aquapipe.db")
+        conn = sqlite3.connect("cl_aquapipe.db", timeout=30.0)
         conn.execute(
             "UPDATE raktar SET mennyiseg = MAX(0, mennyiseg - ?) WHERE id = ?",
             (float(levonando_db), int(tetel_id)),

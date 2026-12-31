@@ -651,16 +651,22 @@ def raktar_es_szervizauto_oldal():
     ])
 
     with lap_auto:
-        _egy_raktar_nezet("szervizauto", "Szervizautó Készlet", beall)
+        import flotta_raktar_hid as _frh_auto
+        _kiv_auto_1 = _frh_auto.aktiv_szervizauto_valaszto("rk_lap_auto", raktar_szerkesztes=True)
+        _egy_raktar_nezet(_kiv_auto_1["hely_kod"], f"Szervizautó Készlet — {_kiv_auto_1['megnevezes']} [{_kiv_auto_1['rendszam']}]", beall)
 
     with lap_raktar:
         _egy_raktar_nezet("kozponti_raktar", "Központi Raktárkészlet", beall)
 
     with lap_attarol:
-        st.subheader("🔄 Készletmozgatás & Áttárolás (Központi Raktár ↔ Szervizautó)")
+        import flotta_raktar_hid as _frh_att
+        _kiv_auto_2 = _frh_att.aktiv_szervizauto_valaszto("rk_lap_attarol")
+        _akt_auto_hely = _kiv_auto_2["hely_kod"]
+        _akt_auto_nev = f"{_kiv_auto_2['megnevezes']} [{_kiv_auto_2['rendszam']}]"
+        st.subheader(f"🔄 Készletmozgatás & Áttárolás (Központi Raktár ↔ {_akt_auto_nev})")
         conn_at = _db_kapcsolat()
 
-        # A) 1 kattintásos reggeli feltöltés a Szervizautó minimum alatti tételeihez
+        # A) 1 kattintásos reggeli feltöltés a kiválasztott Szervizautó minimum alatti tételeihez
         auto_hiany = conn_at.execute("""
             SELECT a.id, a.cikkszam, a.gyarto, a.megnevezes, a.fokategoria, a.anyag, a.jeloles, a.meret, a.egyseg,
                    a.keszlet, a.min_keszlet, a.beszerzesi_ar, a.arres_szazalek,
@@ -668,8 +674,8 @@ def raktar_es_szervizauto_oldal():
             FROM raktar_tetelek a
             JOIN raktar_tetelek r ON r.hely = 'kozponti_raktar'
               AND ((a.cikkszam != '' AND a.cikkszam = r.cikkszam) OR LOWER(a.megnevezes) = LOWER(r.megnevezes))
-            WHERE a.hely = 'szervizauto' AND a.min_keszlet > 0 AND a.keszlet < a.min_keszlet AND r.keszlet > 0
-        """).fetchall()
+            WHERE a.hely = ? AND a.min_keszlet > 0 AND a.keszlet < a.min_keszlet AND r.keszlet > 0
+        """, (_akt_auto_hely,)).fetchall()
 
         with st.container():
             st.markdown("#### ⚡ 1 kattintásos Reggeli Szervizautó Feltöltés (Hiánylista alapján)")
@@ -706,8 +712,8 @@ def raktar_es_szervizauto_oldal():
             horizontal=True,
             key="attarol_irany"
         )
-        forras_kod = "kozponti_raktar" if irany.startswith("🏭") else "szervizauto"
-        cel_kod = "szervizauto" if forras_kod == "kozponti_raktar" else "kozponti_raktar"
+        forras_kod = "kozponti_raktar" if irany.startswith("🏭") else _akt_auto_hely
+        cel_kod = _akt_auto_hely if forras_kod == "kozponti_raktar" else "kozponti_raktar"
 
         at1, at2, at3 = st.columns([1.2, 1.8, 2.5])
         at_gyarto = at1.text_input("Gyártó szűrő:", key="at_gyarto").strip()

@@ -1,3 +1,5 @@
+import kozos_motor as km
+sb = km.get_sb()
 import os, re, json
 import base64 as _b64_em
 import urllib.parse as _up_em

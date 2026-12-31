@@ -7,7 +7,7 @@ import streamlit as st
 
 
 def _ut_db_init():
-    conn = sqlite3.connect("cl_aquapipe.db")
+    conn = sqlite3.connect("cl_aquapipe.db", timeout=30.0)
     conn.execute(
         """CREATE TABLE IF NOT EXISTS utnyilvantartas (
             id INTEGER PRIMARY KEY AUTOINCREMENT,

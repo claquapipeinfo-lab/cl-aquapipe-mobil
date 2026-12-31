@@ -9,7 +9,8 @@ def _levon_sor(conn, nev, menny, dok_sorszam):
     if not nev or menny == 0:
         return []
     most = datetime.now().strftime('%Y.%m.%d %H:%M')
-    sorok = conn.execute('SELECT id, hely, cikkszam, megnevezes, keszlet, egyseg FROM raktar_tetelek WHERE LOWER(TRIM(megnevezes)) = ? ORDER BY CASE WHEN LOWER(hely) LIKE ? THEN 0 ELSE 1 END, keszlet DESC', (nev.strip().lower(), '%auto%')).fetchall()
+    _akt_h = st.session_state.get('aktiv_szervizauto_hely', 'szervizauto')
+    sorok = conn.execute('SELECT id, hely, cikkszam, megnevezes, keszlet, egyseg FROM raktar_tetelek WHERE LOWER(TRIM(megnevezes)) = ? ORDER BY CASE WHEN hely = ? THEN 0 WHEN LOWER(hely) LIKE ? THEN 1 ELSE 2 END, keszlet DESC', (nev.strip().lower(), _akt_h, '%auto%')).fetchall()
     if not sorok:
         return []
     maradek = float(menny)
