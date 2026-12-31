@@ -1,4 +1,4 @@
-name: Build CL-AquaPipe Terep APK
+name: Build CL-AquaPipe SOS APK
 on:
   workflow_dispatch:
   push:
@@ -21,13 +21,10 @@ jobs:
         run: |
           pip install pillow
           python3 -c '
-          import base64, os, shutil
+          import base64, os
           from PIL import Image
 
           src_logo = "../../../../logo.png"
-          if not os.path.exists(src_logo) and os.path.exists("../../../../static/logo.png"):
-              src_logo = "../../../../static/logo.png"
-
           sizes = {"mipmap-mdpi": 48, "mipmap-hdpi": 72, "mipmap-xhdpi": 96, "mipmap-xxhdpi": 144, "mipmap-xxxhdpi": 192, "drawable": 192}
           for m, px in sizes.items():
               os.makedirs(f"res/{m}", exist_ok=True)
@@ -58,7 +55,7 @@ jobs:
               <uses-permission android:name="android.permission.CAMERA" />
               <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
               <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-              <application android:label="CL-AquaPipe Terep" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:usesCleartextTraffic="true" android:theme="@android:style/Theme.NoTitleBar">
+              <application android:label="CL-AquaPipe SOS" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:usesCleartextTraffic="true" android:theme="@android:style/Theme.NoTitleBar">
                   <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
@@ -76,5 +73,5 @@ jobs:
         run: gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: CL-AquaPipe_Terep-APK
+          name: CL-AquaPipe_SOS-APK
           path: android_projekt/app/build/outputs/apk/debug/*.apk
