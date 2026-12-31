@@ -40,7 +40,7 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(webView);
-        webView.loadUrl("https://streamlit.app");
+        webView.loadUrl("https://mobilapppy-rnmb3smbb65ay7hu5t5jhr.streamlit.app/");
     }
 
     @Override
