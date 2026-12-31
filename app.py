@@ -64,10 +64,6 @@ st.markdown("""
 
 st.markdown("<meta name='google' content='notranslate'>", unsafe_allow_html=True)
 sb = km.get_sb()
-import mobil_auto_kapu as _mak
-_aktiv_mobil_auto = _mak.ellenoriz_mobil_auto_kapcsolatot()
-import mobil_elo_gps_hid as _megh
-_megh.telefon_gps_engedely_es_kovetes()
 
 # --- 1. INDÍTÓ INTRO VIDEÓ ---
 if "intro_lejatszva" not in st.session_state:
@@ -81,7 +77,7 @@ if not st.session_state.intro_lejatszva and os.path.exists(r"C:\CL-AquaPipe_Rend
     </style>""", unsafe_allow_html=True)
     components.html("""
     <style>html, body { margin:0; padding:0; width:90%; height:90%; background:#000; overflow:hidden; }</style>
-    <video id="iv" autoplay muted playsinline style="position:fixed;top:0;left:0;width:100vw;height:100vh;object-fit:contain;background:#000;">
+    <video id="iv" autoplay playsinline style="position:fixed;top:0;left:0;width:100vw;height:100vh;object-fit:contain;background:#000;">
       <source src="/app/static/intro_fullhd.mp4" type="video/mp4">
     </video>
     <script>
@@ -2145,8 +2141,11 @@ elif st.session_state["aktiv_oldal"] == "utvonaltervezo":
         st.rerun()
 
     prof = st.session_state["profil"]
-    import mobil_elo_gps_hid as _megh_page
-    _megh_page.render_teljes_terepi_gps_kozpont(sb, prof)
+    try:
+        import mobil_elo_gps_hid as _megh_page
+        _megh_page.render_teljes_terepi_gps_kozpont(sb, prof)
+    except Exception:
+        pass
     alap_indulas = (prof.get("cim") or f"{prof.get('irsz', '')} {prof.get('varos', '')}, {prof.get('utca', '')}".strip(", ") or "2545 Dunaalmás, Hunyadi u. 29.").strip()
     u_lista = km.ugyfelek_betolt(sb)
 
