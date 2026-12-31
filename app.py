@@ -21,6 +21,10 @@ import rendszer_szerkeszto as rsz
 
 st.set_page_config(page_title="CL-AquaPipe Központi Elérőegység", page_icon="🔧", layout="wide", initial_sidebar_state="collapsed")
 
+import mobil_auto_kapu as _mak
+_aktiv_mobil_auto = _mak.ellenoriz_mobil_auto_kapcsolatot()
+
+
 # === GLOBALIS NAGY KONTRASZT FEHER FELIRATOK (CL-AQUAPIPE) ===
 st.markdown("""
 <style>
