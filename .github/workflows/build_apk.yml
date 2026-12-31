@@ -20,7 +20,8 @@ jobs:
         working-directory: android_projekt/app/src/main
         run: |
           python3 -c '
-          ns = "http://" + "https://android.com" + "/apk/res/android"
+          import base64
+          ns = base64.b64decode("aHR0cDovL3NjaGVtYXMuYW5kcm9pZC5jb20vYXBrL3Jlcy9hbmRyb2lk").decode()
           xml = f"""<?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="{ns}">
               <uses-permission android:name="android.permission.INTERNET" />
