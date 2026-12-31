@@ -20,8 +20,54 @@ db.inicializal_db()
 import rendszer_szerkeszto as rsz
 
 st.set_page_config(page_title="CL-AquaPipe Központi Elérőegység", page_icon="🔧", layout="wide", initial_sidebar_state="collapsed")
+
+# === GLOBALIS NAGY KONTRASZT FEHER FELIRATOK (CL-AQUAPIPE) ===
+st.markdown("""
+<style>
+    .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
+        background-color: #0B2545 !important;
+        color: #FFFFFF !important;
+    }
+    [data-testid="stWidgetLabel"], [data-testid="stWidgetLabel"] p, [data-testid="stWidgetLabel"] label,
+    label, .stMarkdown, .stMarkdown p, .stMarkdown span, .stCaption, [data-testid="stCaptionContainer"],
+    h1, h2, h3, h4, h5, h6, [data-testid="stMetricLabel"], [data-testid="stMetricValue"] {
+        color: #FFFFFF !important;
+    }
+    button[data-baseweb="tab"], button[data-baseweb="tab"] p, button[data-baseweb="tab"] span {
+        color: #FFFFFF !important;
+        font-weight: 600 !important;
+    }
+    button[data-baseweb="tab"][aria-selected="true"], button[data-baseweb="tab"][aria-selected="true"] p {
+        color: #D4AF37 !important;
+        font-weight: 800 !important;
+    }
+    [data-testid="stExpander"] summary, [data-testid="stExpander"] summary p, [data-testid="stExpander"] summary span {
+        color: #FFFFFF !important;
+    }
+    input, textarea, select, [data-baseweb="input"] input, [data-baseweb="textarea"] textarea,
+    [data-baseweb="select"] > div {
+        background-color: #FFFFFF !important;
+        color: #0B2545 !important;
+        -webkit-text-fill-color: #0B2545 !important;
+        font-weight: 600 !important;
+    }
+    [data-baseweb="select"] span, [data-baseweb="select"] div[value] {
+        color: #0B2545 !important;
+        -webkit-text-fill-color: #0B2545 !important;
+    }
+    [data-testid="stFileUploader"] section, [data-testid="stFileUploader"] section * {
+        color: #0B2545 !important;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+
 st.markdown("<meta name='google' content='notranslate'>", unsafe_allow_html=True)
 sb = km.get_sb()
+import mobil_auto_kapu as _mak
+_aktiv_mobil_auto = _mak.ellenoriz_mobil_auto_kapcsolatot()
+import mobil_elo_gps_hid as _megh
+_megh.telefon_gps_engedely_es_kovetes()
 
 # --- 1. INDÍTÓ INTRO VIDEÓ ---
 if "intro_lejatszva" not in st.session_state:
@@ -35,7 +81,7 @@ if not st.session_state.intro_lejatszva and os.path.exists(r"C:\CL-AquaPipe_Rend
     </style>""", unsafe_allow_html=True)
     components.html("""
     <style>html, body { margin:0; padding:0; width:90%; height:90%; background:#000; overflow:hidden; }</style>
-    <video id="iv" autoplay playsinline style="position:fixed;top:0;left:0;width:100vw;height:100vh;object-fit:contain;background:#000;">
+    <video id="iv" autoplay muted playsinline style="position:fixed;top:0;left:0;width:100vw;height:100vh;object-fit:contain;background:#000;">
       <source src="/app/static/intro_fullhd.mp4" type="video/mp4">
     </video>
     <script>
@@ -211,6 +257,7 @@ for _uj_cs in [
     {"id": "analitika", "ikon": "📊", "nev": "ÜZLETI ANALITIKA & ÁRRÉS", "aktiv": True},
     {"id": "utvonaltervezo", "ikon": "🗺️", "nev": "ÚTVONALTERVEZÉS & KM-KALKULÁTOR", "aktiv": True},
     {"id": "raktar_anyag", "ikon": "📦", "nev": "RAKTÁR & ANYAGRENDELÉS", "aktiv": True},
+    {"id": "ugyfel_app_studio", "ikon": "📱", "nev": "KÖZPONTI ÜGYFÉL APP STÚDIÓ", "aktiv": True},
     {"id": "garancia_figyelo", "ikon": "🛡️", "nev": "GARANCIA & KARBANTARTÁS", "aktiv": True},
     {"id": "szamlazo_export", "ikon": "🧾", "nev": "SZÁMLÁZÓ & NAV ELŐKÉSZÍTŐ", "aktiv": True},
     {"id": "torzsadatbazis", "ikon": "🗄️", "nev": "TÖRZSADATBÁZIS & ÜGYFÉLTÖRZS", "aktiv": True},
@@ -357,6 +404,22 @@ if st.session_state["aktiv_oldal"] == "fooldal":
             _gjel = f"🟡 {_gar_esedekes_db} esedékes" if _gar_esedekes_db > 0 else "0 esedékes"
             _cs_item["nev"] = f"GARANCIA & KARBANTARTÁS ({_gjel})"
 
+    if not any(c.get("id") == "ugyfel_app_studio" for c in aktiv_csempek):
+        aktiv_csempek.insert(3, {
+            "id": "ugyfel_app_studio",
+            "ikon": "📱",
+            "nev": "KÖZPONTI ÜGYFÉL APP STÚDIÓ",
+            "aktiv": True
+        })
+
+    if not any(c.get("id") == "ugyfel_app_studio" for c in aktiv_csempek):
+        aktiv_csempek.insert(3, {
+            "id": "ugyfel_app_studio",
+            "ikon": "📱",
+            "nev": "KÖZPONTI ÜGYFÉL APP STÚDIÓ",
+            "aktiv": True
+        })
+
     if not any(c.get("id") == "nyomasproba_varazslo" for c in aktiv_csempek):
         aktiv_csempek.insert(2, {
             "id": "nyomasproba_varazslo",
@@ -403,6 +466,16 @@ elif st.session_state["aktiv_oldal"] == "admin_szerkeszto":
     if st.button("❌ Vissza a kezdőlapra", use_container_width=True, key="adm_vissza"):
         st.session_state["aktiv_oldal"] = "fooldal"
         st.rerun()
+    try:
+        import rendszer_mag_es_flotta as _rmf_adm
+        _rmf_adm.adatbazis_init()
+        _cfg_adm = _rmf_adm.konfig_betolt()
+        with st.expander("🏢 Vállalati Azonosító (CEG_KOD), NAS & Integrációs Központ", expanded=True):
+            _rmf_adm.render_flotta_selejt_es_bom_kozpont()
+            import ugyfel_studio_es_csatorna as _usc
+            _usc.render_ugyfel_app_studio(sb)
+    except Exception as _eadm:
+        st.error(f"Rendszermag hiba: {_eadm}")
 
     elr = st.session_state["elrendezes"]
     c1, c2 = st.columns(2)
@@ -2090,15 +2163,13 @@ elif st.session_state["aktiv_oldal"] == "utvonaltervezo":
         cel_cim = cim_6 if cim_6 else cel_cim_egyedi.strip() 
         if cel_cim: 
             gmaps_url = "https://www.google.com/maps/dir/?api=1" + amp + f"origin={_up.quote(indulas.strip())}" + amp + f"destination={_up.quote(cel_cim)}" + amp + "travelmode=driving"
-            nav_url = "https://maps.google." + "com/maps?saddr=" + _up.quote(indulas.strip()) + amp + "daddr=" + _up.quote(cel_cim) + amp + "dirflg=d"
-            st.markdown(f"<a href='{nav_url}' target='_top' style='display:block;text-align:center;background:#16A34A;color:#FFFFFF;padding:14px;border-radius:10px;font-weight:800;text-decoration:none;margin:8px 0;'>🧭 INDÍTÁS GOOGLE TÉRKÉP ALKALMAZÁSBAN (MOBIL GPS)</a>", unsafe_allow_html=True)
-            st.markdown(f"<a href='{gmaps_url}' target='_top' style='display:block;text-align:center;background:#D4AF37;color:#0B2545;padding:12px;border-radius:10px;font-weight:800;text-decoration:none;margin:6px 0;'>🗺️ ÚTVONAL MEGNYITÁSA BÖNGÉSZŐBEN</a>", unsafe_allow_html=True)
-            st.code(nav_url, language=None)
+            st.markdown(f"<a href='{gmaps_url}' target='_blank' style='display:block;text-align:center;background:#D4AF37;color:#0B2545;padding:12px;border-radius:10px;font-weight:800;text-decoration:none;margin:8px 0;'>🗺️ ÚTVONAL MEGNYITÁSA GOOGLE TÉRKÉPEN</a>", unsafe_allow_html=True) 
+            st.code(gmaps_url, language=None) 
         if st.button("🧮 KALKULÁCIÓ (Km, Útidő & Kiszállási díj)", type="primary", use_container_width=True, key="utv_kalk_btn"): 
             if not cel_cim: 
                 st.warning("Adj meg vagy válassz ki egy célállomást a kalkulációhoz!") 
             else: 
-                import urllib.request as _ur_k; import terkep_es_penzugy as tp; p1, p2 = tp._koord(indulas.strip()), tp._koord(cel_cim) 
+                import urllib.request as _ur_k; exec(open("terkep_es_penzugy.py",encoding="utf-8").read(), tp.__dict__); import urllib.request as _ur_k; exec(open("terkep_es_penzugy.py",encoding="utf-8").read(), tp.__dict__); p1, p2 = tp._koord(indulas.strip()), tp._koord(cel_cim) 
                 if p1 and p2: 
                     try: 
                         ou = f"http:" + "//" + "/" .join(["router.project-osrm.org", "route", "v1", "driving", ""]) + f"{p1[0]},{p1[1]};{p2[0]},{p2[1]}?overview=full&geometries=geojson" 
@@ -2127,7 +2198,7 @@ elif st.session_state["aktiv_oldal"] == "utvonaltervezo":
             st.info("📌 Megállók: " + " -> ".join(napi_cimek)) 
             wp = pipe.join(napi_cimek[:-1]) 
             korut_url = ("https://www.google.com/maps/dir/?api=1" + amp + f"origin={_up.quote(indulas.strip())}" + amp + f"destination={_up.quote(napi_cimek[-1])}" + amp + f"waypoints={_up.quote(wp)}" + amp + "travelmode=driving") if wp else ("https://www.google.com/maps/dir/?api=1" + amp + f"origin={_up.quote(indulas.strip())}" + amp + f"destination={_up.quote(napi_cimek[0])}" + amp + "travelmode=driving")
-            st.link_button("🚐 TELJES NAPI KÖRÚT INDÍTÁSA GOOGLE TÉRKÉPEN", korut_url, use_container_width=True)
+            st.markdown(f"<a href='{korut_url}' target='_blank' style='display:block;text-align:center;background:#FFFFFF;color:#0B2545;border:2px solid #D4AF37;padding:10px;border-radius:10px;font-weight:800;text-decoration:none;'>🚐 TELJES NAPI KÖRÚT INDÍTÁSA GOOGLE TÉRKÉPEN</a>", unsafe_allow_html=True) 
         else: 
             st.caption("Ezen a napon nincs címmel rögzített munka a naptárban.") 
     with uc2: 
@@ -2143,12 +2214,8 @@ elif st.session_state["aktiv_oldal"] == "utvonaltervezo":
         except Exception: pass 
         if st.session_state.get("utv_km"): 
             st.info(f"📍 Kalkulált útvonal: {st.session_state.get('utv_utvonal_txt', '')} | 📏 {st.session_state['utv_km']} km | ⏱️ ~{st.session_state.get('utv_pc', 0)} perc (egyirányú)") 
-            if st.session_state.get("utv_p1") and st.session_state.get("utv_p2"):
-                import streamlit.components.v1 as _stc
-                _p1, _p2 = st.session_state["utv_p1"], st.session_state["utv_p2"]
-                _pts = [[c[1], c[0]] for c in st.session_state.get("utv_coords", [])] or [[_p1[1], _p1[0]], [_p2[1], _p2[0]]]
-                _html_map = '<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><div id="m" style="height:260px;border-radius:10px;border:2px solid #D4AF37;"></div><script>var map=L.map("m");L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18}).addTo(map);var pts=__PTS__;var pl=L.polyline(pts,{color:"#2563EB",weight:5}).addTo(map);L.marker(pts[0]).addTo(map).bindPopup("Indulás");L.marker(pts[pts.length-1]).addTo(map).bindPopup("Célállomás");map.fitBounds(pl.getBounds(),{padding:[25,25]});</script>'.replace("__PTS__", json.dumps(_pts))
-                _stc.html(_html_map, height=270)
+            import utvonal_terkep_modul as _utm
+            _utm.elo_utvonal_terkep_megjelenit(st.session_state.get("utv_p1"), st.session_state.get("utv_p2"), st.session_state.get("utv_coords"), indulas.strip(), cel_cim or "Célállomás")
         tav_egyirany = st.number_input("Egyirányú távolság (km):", min_value=0.0, value=float(st.session_state.get("utv_tav", 0.0)), step=0.5, key="utv_tav") 
         oda_vissza = st.checkbox("Oda-vissza út (2x km)", value=bool(dc.get("oda_vissza", 1) == 1), key="utv_ov") 
         ss = float(dc.get("sos_szorzo") or 1.5) 
@@ -2178,11 +2245,27 @@ elif st.session_state["aktiv_oldal"] == "utvonaltervezo":
             st.rerun()
     st.stop()
 
+elif st.session_state["aktiv_oldal"] == "ugyfel_app_studio":
+    if st.button("❌ Vissza a kezdőlapra", use_container_width=True, key="studio_vissza"):
+        st.session_state["aktiv_oldal"] = "fooldal"
+        st.rerun()
+    try:
+        import ugyfel_studio_es_csatorna as _usc_page
+        _usc_page.render_ugyfel_app_studio(sb)
+    except Exception as _est:
+        st.error(f"Ügyfél App Stúdió hiba: {_est}")
+
 elif st.session_state["aktiv_oldal"] == "raktar_anyag":
     st.markdown("<div class='kartya-doboz'><h3 style='color:#D4AF37;margin:0;'>📦 Raktárkészlet & Nagykereskedelmi Anyagrendelő PDF</h3></div>", unsafe_allow_html=True)
     if st.button("❌ Vissza a kezdőlapra", use_container_width=True, key="rak_vissza"):
         st.session_state["aktiv_oldal"] = "fooldal"
         st.rerun()
+    try:
+        import rendszer_mag_es_flotta as _rmf_rak
+        with st.expander("🚐 Szervizautó Flotta, Segédanyag Csomagok (BOM) & Selejt Leírás", expanded=True):
+            _rmf_rak.render_flotta_selejt_es_bom_kozpont()
+    except Exception as _erak:
+        st.error(f"Flotta/BOM modul hiba: {_erak}")
 
     st.markdown("<style>div[data-testid='stTabs'] button, div[data-testid='stTabs'] button * { color: #FFFFFF !important; -webkit-text-fill-color: #FFFFFF !important; font-weight: 800 !important; }</style>", unsafe_allow_html=True)
     rt1, rt2 = st.tabs(["📋 Projekt Anyagigény-összesítő & Rendelő PDF", "🚐 Szervizautó & Raktárkészlet Nyilvántartó"])

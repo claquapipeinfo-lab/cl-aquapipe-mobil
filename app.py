@@ -20,8 +20,54 @@ db.inicializal_db()
 import rendszer_szerkeszto as rsz
 
 st.set_page_config(page_title="CL-AquaPipe Központi Elérőegység", page_icon="🔧", layout="wide", initial_sidebar_state="collapsed")
+
+# === GLOBALIS NAGY KONTRASZT FEHER FELIRATOK (CL-AQUAPIPE) ===
+st.markdown("""
+<style>
+    .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
+        background-color: #0B2545 !important;
+        color: #FFFFFF !important;
+    }
+    [data-testid="stWidgetLabel"], [data-testid="stWidgetLabel"] p, [data-testid="stWidgetLabel"] label,
+    label, .stMarkdown, .stMarkdown p, .stMarkdown span, .stCaption, [data-testid="stCaptionContainer"],
+    h1, h2, h3, h4, h5, h6, [data-testid="stMetricLabel"], [data-testid="stMetricValue"] {
+        color: #FFFFFF !important;
+    }
+    button[data-baseweb="tab"], button[data-baseweb="tab"] p, button[data-baseweb="tab"] span {
+        color: #FFFFFF !important;
+        font-weight: 600 !important;
+    }
+    button[data-baseweb="tab"][aria-selected="true"], button[data-baseweb="tab"][aria-selected="true"] p {
+        color: #D4AF37 !important;
+        font-weight: 800 !important;
+    }
+    [data-testid="stExpander"] summary, [data-testid="stExpander"] summary p, [data-testid="stExpander"] summary span {
+        color: #FFFFFF !important;
+    }
+    input, textarea, select, [data-baseweb="input"] input, [data-baseweb="textarea"] textarea,
+    [data-baseweb="select"] > div {
+        background-color: #FFFFFF !important;
+        color: #0B2545 !important;
+        -webkit-text-fill-color: #0B2545 !important;
+        font-weight: 600 !important;
+    }
+    [data-baseweb="select"] span, [data-baseweb="select"] div[value] {
+        color: #0B2545 !important;
+        -webkit-text-fill-color: #0B2545 !important;
+    }
+    [data-testid="stFileUploader"] section, [data-testid="stFileUploader"] section * {
+        color: #0B2545 !important;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+
 st.markdown("<meta name='google' content='notranslate'>", unsafe_allow_html=True)
 sb = km.get_sb()
+import mobil_auto_kapu as _mak
+_aktiv_mobil_auto = _mak.ellenoriz_mobil_auto_kapcsolatot()
+import mobil_elo_gps_hid as _megh
+_megh.telefon_gps_engedely_es_kovetes()
 
 # --- 1. INDÍTÓ INTRO VIDEÓ ---
 if "intro_lejatszva" not in st.session_state:
@@ -35,7 +81,7 @@ if not st.session_state.intro_lejatszva and os.path.exists(r"C:\CL-AquaPipe_Rend
     </style>""", unsafe_allow_html=True)
     components.html("""
     <style>html, body { margin:0; padding:0; width:90%; height:90%; background:#000; overflow:hidden; }</style>
-    <video id="iv" autoplay playsinline style="position:fixed;top:0;left:0;width:100vw;height:100vh;object-fit:contain;background:#000;">
+    <video id="iv" autoplay muted playsinline style="position:fixed;top:0;left:0;width:100vw;height:100vh;object-fit:contain;background:#000;">
       <source src="/app/static/intro_fullhd.mp4" type="video/mp4">
     </video>
     <script>
@@ -211,6 +257,7 @@ for _uj_cs in [
     {"id": "analitika", "ikon": "📊", "nev": "ÜZLETI ANALITIKA & ÁRRÉS", "aktiv": True},
     {"id": "utvonaltervezo", "ikon": "🗺️", "nev": "ÚTVONALTERVEZÉS & KM-KALKULÁTOR", "aktiv": True},
     {"id": "raktar_anyag", "ikon": "📦", "nev": "RAKTÁR & ANYAGRENDELÉS", "aktiv": True},
+    {"id": "ugyfel_app_studio", "ikon": "📱", "nev": "KÖZPONTI ÜGYFÉL APP STÚDIÓ", "aktiv": True},
     {"id": "garancia_figyelo", "ikon": "🛡️", "nev": "GARANCIA & KARBANTARTÁS", "aktiv": True},
     {"id": "szamlazo_export", "ikon": "🧾", "nev": "SZÁMLÁZÓ & NAV ELŐKÉSZÍTŐ", "aktiv": True},
     {"id": "torzsadatbazis", "ikon": "🗄️", "nev": "TÖRZSADATBÁZIS & ÜGYFÉLTÖRZS", "aktiv": True},
@@ -357,6 +404,22 @@ if st.session_state["aktiv_oldal"] == "fooldal":
             _gjel = f"🟡 {_gar_esedekes_db} esedékes" if _gar_esedekes_db > 0 else "0 esedékes"
             _cs_item["nev"] = f"GARANCIA & KARBANTARTÁS ({_gjel})"
 
+    if not any(c.get("id") == "ugyfel_app_studio" for c in aktiv_csempek):
+        aktiv_csempek.insert(3, {
+            "id": "ugyfel_app_studio",
+            "ikon": "📱",
+            "nev": "KÖZPONTI ÜGYFÉL APP STÚDIÓ",
+            "aktiv": True
+        })
+
+    if not any(c.get("id") == "ugyfel_app_studio" for c in aktiv_csempek):
+        aktiv_csempek.insert(3, {
+            "id": "ugyfel_app_studio",
+            "ikon": "📱",
+            "nev": "KÖZPONTI ÜGYFÉL APP STÚDIÓ",
+            "aktiv": True
+        })
+
     if not any(c.get("id") == "nyomasproba_varazslo" for c in aktiv_csempek):
         aktiv_csempek.insert(2, {
             "id": "nyomasproba_varazslo",
@@ -403,6 +466,16 @@ elif st.session_state["aktiv_oldal"] == "admin_szerkeszto":
     if st.button("❌ Vissza a kezdőlapra", use_container_width=True, key="adm_vissza"):
         st.session_state["aktiv_oldal"] = "fooldal"
         st.rerun()
+    try:
+        import rendszer_mag_es_flotta as _rmf_adm
+        _rmf_adm.adatbazis_init()
+        _cfg_adm = _rmf_adm.konfig_betolt()
+        with st.expander("🏢 Vállalati Azonosító (CEG_KOD), NAS & Integrációs Központ", expanded=True):
+            _rmf_adm.render_flotta_selejt_es_bom_kozpont()
+            import ugyfel_studio_es_csatorna as _usc
+            _usc.render_ugyfel_app_studio(sb)
+    except Exception as _eadm:
+        st.error(f"Rendszermag hiba: {_eadm}")
 
     elr = st.session_state["elrendezes"]
     c1, c2 = st.columns(2)
@@ -1923,68 +1996,60 @@ elif st.session_state["aktiv_oldal"] == "munkanaptar":
             st.warning(f"⚠️ Figyelem: Ezen a napon ({v_str}) a(z) **{orasav}** idősávban már szerepel rögzített munka!")
 
         u_lista = km.ugyfelek_betolt(sb)
-        tab_gps, tab_kalk = st.tabs(["🧭 Élő GPS Navigátor & Munkavezető", "🧮 Kiszállási Km- & Díjkalkulátor"])
-        with tab_gps:
-            try:
-                import mobil_gps_navigator as _mgn
-                _mgn.render_mobil_gps_navigator(sb, prof)
-            except Exception as _egps:
-                st.error(f"GPS modul betöltési hiba: {_egps}")
-        with tab_kalk:
-            u_op = ["-- Kézi megadás --"] + [f"{x.get('nev', '')} — {x.get('irsz', '')} {x.get('varos', '')}, {x.get('utca', '')}".strip(" —,") for x in u_lista]
-            u_val = st.selectbox("Ügyfél betöltése Törzsadatbázisból:", u_op, key="cal_uj_usel")
+        u_op = ["-- Kézi megadás --"] + [f"{x.get('nev', '')} — {x.get('irsz', '')} {x.get('varos', '')}, {x.get('utca', '')}".strip(" —,") for x in u_lista]
+        u_val = st.selectbox("Ügyfél betöltése Törzsadatbázisból:", u_op, key="cal_uj_usel")
 
-            if st.session_state.get("cal_utolso_usel") != u_val:
-                st.session_state["cal_utolso_usel"] = u_val
-                if u_val != "-- Kézi megadás --":
-                    kiv = u_lista[u_op.index(u_val) - 1]
-                    st.session_state["cal_f_nev"] = kiv.get("nev", "")
-                    st.session_state["cal_f_irsz"] = kiv.get("irsz", "")
-                    st.session_state["cal_f_varos"] = kiv.get("varos", "")
-                    st.session_state["cal_f_utca"] = kiv.get("utca", "")
-                    st.session_state["cal_f_tel"] = kiv.get("telefon") or kiv.get("tel", "")
-                    st.session_state["cal_f_email"] = kiv.get("email", "")
-                else:
-                    for kf in ["cal_f_nev", "cal_f_irsz", "cal_f_varos", "cal_f_utca", "cal_f_tel", "cal_f_email"]:
-                        st.session_state[kf] = ""
+        if st.session_state.get("cal_utolso_usel") != u_val:
+            st.session_state["cal_utolso_usel"] = u_val
+            if u_val != "-- Kézi megadás --":
+                kiv = u_lista[u_op.index(u_val) - 1]
+                st.session_state["cal_f_nev"] = kiv.get("nev", "")
+                st.session_state["cal_f_irsz"] = kiv.get("irsz", "")
+                st.session_state["cal_f_varos"] = kiv.get("varos", "")
+                st.session_state["cal_f_utca"] = kiv.get("utca", "")
+                st.session_state["cal_f_tel"] = kiv.get("telefon") or kiv.get("tel", "")
+                st.session_state["cal_f_email"] = kiv.get("email", "")
+            else:
+                for kf in ["cal_f_nev", "cal_f_irsz", "cal_f_varos", "cal_f_utca", "cal_f_tel", "cal_f_email"]:
+                    st.session_state[kf] = ""
+            st.rerun()
+
+        k_ugyfel = st.text_input("Ügyfél neve *:", key="cal_f_nev")
+        cc1, cc2, cc3 = st.columns([1.15, 1.35, 2.2])
+        k_irsz = cc1.text_input("Irányítószám:", key="cal_f_irsz")
+        k_varos = cc2.text_input("Város:", key="cal_f_varos")
+        k_utca = cc3.text_input("Utca, házszám:", key="cal_f_utca")
+        cc4, cc5 = st.columns(2)
+        k_tel = cc4.text_input("Telefonszám:", key="cal_f_tel")
+        k_email = cc5.text_input("E-mail cím:", key="cal_f_email")
+        k_feladat = st.text_input("Munka / Teendő leírása *:", key="cal_uj_fel")
+        k_statusz = st.selectbox("Kezdő státusz:", ["Tervezett", "Folyamatban", "Elvégezve", "Halasztva"], key="cal_uj_st")
+
+        if st.button("💾 IDŐPONT MENTÉSE A NAPTÁRBA", type="primary", use_container_width=True, key="cal_uj_ment"):
+            if not k_ugyfel.strip() and not k_feladat.strip():
+                st.error("⚠️ Add meg az ügyfél nevét vagy a munka leírását!")
+            else:
+                teljes_cim = f"{k_irsz.strip()} {k_varos.strip()}, {k_utca.strip()}".strip(", ")
+                naptar_lista.append({
+                    "id": datetime.now().strftime("%Y%m%d%H%M%S"),
+                    "datum": v_str,
+                    "idosav": orasav,
+                    "kategoria": k_kat,
+                    "ugyfel": k_ugyfel.strip() or "Ügyfél",
+                    "irsz": k_irsz.strip(),
+                    "varos": k_varos.strip(),
+                    "utca": k_utca.strip(),
+                    "cim": teljes_cim,
+                    "telefon": k_tel.strip(),
+                    "email": k_email.strip(),
+                    "feladat": k_feladat.strip(),
+                    "statusz": k_statusz,
+                    "zarolt": False
+                })
+                km.naptar_ment(sb, naptar_lista)
+                st.success(f"✅ Időpont elmentve erre a napra: {v_str}")
                 st.rerun()
-
-            k_ugyfel = st.text_input("Ügyfél neve *:", key="cal_f_nev")
-            cc1, cc2, cc3 = st.columns([1.15, 1.35, 2.2])
-            k_irsz = cc1.text_input("Irányítószám:", key="cal_f_irsz")
-            k_varos = cc2.text_input("Város:", key="cal_f_varos")
-            k_utca = cc3.text_input("Utca, házszám:", key="cal_f_utca")
-            cc4, cc5 = st.columns(2)
-            k_tel = cc4.text_input("Telefonszám:", key="cal_f_tel")
-            k_email = cc5.text_input("E-mail cím:", key="cal_f_email")
-            k_feladat = st.text_input("Munka / Teendő leírása *:", key="cal_uj_fel")
-            k_statusz = st.selectbox("Kezdő státusz:", ["Tervezett", "Folyamatban", "Elvégezve", "Halasztva"], key="cal_uj_st")
-
-            if st.button("💾 IDŐPONT MENTÉSE A NAPTÁRBA", type="primary", use_container_width=True, key="cal_uj_ment"):
-                if not k_ugyfel.strip() and not k_feladat.strip():
-                    st.error("⚠️ Add meg az ügyfél nevét vagy a munka leírását!")
-                else:
-                    teljes_cim = f"{k_irsz.strip()} {k_varos.strip()}, {k_utca.strip()}".strip(", ")
-                    naptar_lista.append({
-                        "id": datetime.now().strftime("%Y%m%d%H%M%S"),
-                        "datum": v_str,
-                        "idosav": orasav,
-                        "kategoria": k_kat,
-                        "ugyfel": k_ugyfel.strip() or "Ügyfél",
-                        "irsz": k_irsz.strip(),
-                        "varos": k_varos.strip(),
-                        "utca": k_utca.strip(),
-                        "cim": teljes_cim,
-                        "telefon": k_tel.strip(),
-                        "email": k_email.strip(),
-                        "feladat": k_feladat.strip(),
-                        "statusz": k_statusz,
-                        "zarolt": False
-                    })
-                    km.naptar_ment(sb, naptar_lista)
-                    st.success(f"✅ Időpont elmentve erre a napra: {v_str}")
-                    st.rerun()
-        st.stop()
+    st.stop()
 
 elif st.session_state["aktiv_oldal"] == "uzenetkozpont":
     exec(open("outlook_modul.py", encoding="utf-8").read())
@@ -2080,125 +2145,129 @@ elif st.session_state["aktiv_oldal"] == "utvonaltervezo":
         st.rerun()
 
     prof = st.session_state["profil"]
+    import mobil_elo_gps_hid as _megh_page
+    _megh_page.render_teljes_terepi_gps_kozpont(sb, prof)
     alap_indulas = (prof.get("cim") or f"{prof.get('irsz', '')} {prof.get('varos', '')}, {prof.get('utca', '')}".strip(", ") or "2545 Dunaalmás, Hunyadi u. 29.").strip()
     u_lista = km.ugyfelek_betolt(sb)
-    tab_gps, tab_kalk = st.tabs(["🧭 Élő GPS Navigátor & Munkavezető", "🧮 Kiszállási Km- & Díjkalkulátor"])
-    with tab_gps:
-        try:
-            import mobil_gps_navigator as _mgn
-            _mgn.render_mobil_gps_navigator(sb, prof)
-        except Exception as _egps:
-            st.error(f"GPS modul betöltési hiba: {_egps}")
-    with tab_kalk:
 
-        uc1, uc2 = st.columns(2)
-        amp = chr(38)
-        with uc1: 
-            st.subheader("📍 1. Útvonaltervezés Google Térképen") 
-            indulas = st.text_input("Kiindulási cím (Telephely):", value=alap_indulas) 
-            u_op = ["-- Kézi cím megadása --"] + [f"{x.get('nev', '')} - {x.get('cim', '')}" for x in u_lista] 
-            val_u = st.selectbox("Célállomás kiválasztása Törzsadatbázisból:", u_op) 
-            alap_cel = u_lista[u_op.index(val_u) - 1].get("cim", "") if val_u != "-- Kézi cím megadása --" else "" 
-            cel_cim_egyedi = st.text_input("Célállomás pontos címe:", value=alap_cel, placeholder="pl. 6500 Baja, Petőfi Sándor utca 12.") 
-            utv_6_dict = {} 
-            kk.munkavegzes_helyszine_mezok(utv_6_dict, "app_3") 
-            cim_6 = kk.cim_osszeallit_6(utv_6_dict, csak_terkep=True) 
-            cel_cim = cim_6 if cim_6 else cel_cim_egyedi.strip() 
-            if cel_cim: 
-                gmaps_url = "https://www.google.com/maps/dir/?api=1" + amp + f"origin={_up.quote(indulas.strip())}" + amp + f"destination={_up.quote(cel_cim)}" + amp + "travelmode=driving"
-                nav_url = "https://maps.google." + "com/maps?saddr=" + _up.quote(indulas.strip()) + amp + "daddr=" + _up.quote(cel_cim) + amp + "dirflg=d"
-                st.markdown(f"<a href='{nav_url}' target='_top' style='display:block;text-align:center;background:#16A34A;color:#FFFFFF;padding:14px;border-radius:10px;font-weight:800;text-decoration:none;margin:8px 0;'>🧭 INDÍTÁS GOOGLE TÉRKÉP ALKALMAZÁSBAN (MOBIL GPS)</a>", unsafe_allow_html=True)
-                st.markdown(f"<a href='{gmaps_url}' target='_top' style='display:block;text-align:center;background:#D4AF37;color:#0B2545;padding:12px;border-radius:10px;font-weight:800;text-decoration:none;margin:6px 0;'>🗺️ ÚTVONAL MEGNYITÁSA BÖNGÉSZŐBEN</a>", unsafe_allow_html=True)
-                st.code(nav_url, language=None)
-            if st.button("🧮 KALKULÁCIÓ (Km, Útidő & Kiszállási díj)", type="primary", use_container_width=True, key="utv_kalk_btn"): 
-                if not cel_cim: 
-                    st.warning("Adj meg vagy válassz ki egy célállomást a kalkulációhoz!") 
-                else: 
-                    import urllib.request as _ur_k; import terkep_es_penzugy as tp; p1, p2 = tp._koord(indulas.strip()), tp._koord(cel_cim) 
-                    if p1 and p2: 
-                        try: 
-                            ou = f"http:" + "//" + "/" .join(["router.project-osrm.org", "route", "v1", "driving", ""]) + f"{p1[0]},{p1[1]};{p2[0]},{p2[1]}?overview=full&geometries=geojson" 
-                            res = json.loads(_ur_k.urlopen(_ur_k.Request(ou, headers={"User-Agent": "CL/1"}), timeout=8).read().decode()) 
-                            if res.get("code") == "Ok" and res.get("routes"): 
-                                km_val = round(res["routes"][0]["distance"] / 1000.0, 1) 
-                                pc_val = int(round(res["routes"][0]["duration"] / 60.0)) 
-                                st.session_state["utv_km"] = km_val 
-                                st.session_state["utv_pc"] = pc_val 
-                                st.session_state["utv_tav"] = float(km_val) 
-                                st.session_state["utv_utvonal_txt"] = f"{indulas.strip()} -> {cel_cim}" 
-                                st.session_state["utv_p1"] = p1
-                                st.session_state["utv_p2"] = p2
-                                st.session_state["utv_coords"] = res["routes"][0].get("geometry", {}).get("coordinates", [])
-                                st.rerun() 
-                        except Exception as ex: 
-                            st.error(f"Útvonal-lekérdezési hiba: {ex}") 
-                    else: 
-                        st.warning("A megadott cím pontos koordinátái nem találhatók, írd be kézzel a km-t a jobb oldalon!") 
-            st.markdown("---") 
-            st.markdown("**🚐 Napi többállomásos körút (Munkanaptár alapján):**") 
-            naptar_l = km.naptar_betolt(sb) 
-            nap_d = str(st.date_input("Melyik nap körútját tervezed?", key="utv_nap_d")) 
-            napi_cimek = [x.get("cim", "") for x in naptar_l if x.get("datum") == nap_d and x.get("cim", "").strip() and not x.get("zarolt")] 
-            if napi_cimek: 
-                st.info("📌 Megállók: " + " -> ".join(napi_cimek)) 
-                wp = pipe.join(napi_cimek[:-1]) 
-                korut_url = ("https://www.google.com/maps/dir/?api=1" + amp + f"origin={_up.quote(indulas.strip())}" + amp + f"destination={_up.quote(napi_cimek[-1])}" + amp + f"waypoints={_up.quote(wp)}" + amp + "travelmode=driving") if wp else ("https://www.google.com/maps/dir/?api=1" + amp + f"origin={_up.quote(indulas.strip())}" + amp + f"destination={_up.quote(napi_cimek[0])}" + amp + "travelmode=driving")
-                st.link_button("🚐 TELJES NAPI KÖRÚT INDÍTÁSA GOOGLE TÉRKÉPEN", korut_url, use_container_width=True)
+    uc1, uc2 = st.columns(2)
+    amp = chr(38)
+    with uc1: 
+        st.subheader("📍 1. Útvonaltervezés Google Térképen") 
+        indulas = st.text_input("Kiindulási cím (Telephely):", value=alap_indulas) 
+        u_op = ["-- Kézi cím megadása --"] + [f"{x.get('nev', '')} - {x.get('cim', '')}" for x in u_lista] 
+        val_u = st.selectbox("Célállomás kiválasztása Törzsadatbázisból:", u_op) 
+        alap_cel = u_lista[u_op.index(val_u) - 1].get("cim", "") if val_u != "-- Kézi cím megadása --" else "" 
+        cel_cim_egyedi = st.text_input("Célállomás pontos címe:", value=alap_cel, placeholder="pl. 6500 Baja, Petőfi Sándor utca 12.") 
+        utv_6_dict = {} 
+        kk.munkavegzes_helyszine_mezok(utv_6_dict, "app_3") 
+        cim_6 = kk.cim_osszeallit_6(utv_6_dict, csak_terkep=True) 
+        cel_cim = cim_6 if cim_6 else cel_cim_egyedi.strip() 
+        if cel_cim: 
+            gmaps_url = "https://www.google.com/maps/dir/?api=1" + amp + f"origin={_up.quote(indulas.strip())}" + amp + f"destination={_up.quote(cel_cim)}" + amp + "travelmode=driving"
+            st.markdown(f"<a href='{gmaps_url}' target='_blank' style='display:block;text-align:center;background:#D4AF37;color:#0B2545;padding:12px;border-radius:10px;font-weight:800;text-decoration:none;margin:8px 0;'>🗺️ ÚTVONAL MEGNYITÁSA GOOGLE TÉRKÉPEN</a>", unsafe_allow_html=True) 
+            st.code(gmaps_url, language=None) 
+        if st.button("🧮 KALKULÁCIÓ (Km, Útidő & Kiszállási díj)", type="primary", use_container_width=True, key="utv_kalk_btn"): 
+            if not cel_cim: 
+                st.warning("Adj meg vagy válassz ki egy célállomást a kalkulációhoz!") 
             else: 
-                st.caption("Ezen a napon nincs címmel rögzített munka a naptárban.") 
-        with uc2: 
-            st.subheader("🧮 2. Kiszállási Km- és Útidő-kalkulátor (Élő)") 
-            import sqlite3 as _sq 
-            dc = am.dijszabas_lekerdez() 
-            afa = str(prof.get("afa", "")).strip() or "Alanyi adómentes (AAM)" 
-            try: 
-                c = _sq.connect("cl_aquapipe.db") 
-                r = c.execute("SELECT ertek FROM beallitasok WHERE kulcs='afa_mod'").fetchone() 
-                c.close() 
-                if r and str(r[0]).strip(): afa = str(r[0]).strip() 
-            except Exception: pass 
-            if st.session_state.get("utv_km"): 
-                st.info(f"📍 Kalkulált útvonal: {st.session_state.get('utv_utvonal_txt', '')} | 📏 {st.session_state['utv_km']} km | ⏱️ ~{st.session_state.get('utv_pc', 0)} perc (egyirányú)") 
-                if st.session_state.get("utv_p1") and st.session_state.get("utv_p2"):
-                    import streamlit.components.v1 as _stc
-                    _p1, _p2 = st.session_state["utv_p1"], st.session_state["utv_p2"]
-                    _pts = [[c[1], c[0]] for c in st.session_state.get("utv_coords", [])] or [[_p1[1], _p1[0]], [_p2[1], _p2[0]]]
-                    _html_map = '<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><div id="m" style="height:260px;border-radius:10px;border:2px solid #D4AF37;"></div><script>var map=L.map("m");L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18}).addTo(map);var pts=__PTS__;var pl=L.polyline(pts,{color:"#2563EB",weight:5}).addTo(map);L.marker(pts[0]).addTo(map).bindPopup("Indulás");L.marker(pts[pts.length-1]).addTo(map).bindPopup("Célállomás");map.fitBounds(pl.getBounds(),{padding:[25,25]});</script>'.replace("__PTS__", json.dumps(_pts))
-                    _stc.html(_html_map, height=270)
-            tav_egyirany = st.number_input("Egyirányú távolság (km):", min_value=0.0, value=float(st.session_state.get("utv_tav", 0.0)), step=0.5, key="utv_tav") 
-            oda_vissza = st.checkbox("Oda-vissza út (2x km)", value=bool(dc.get("oda_vissza", 1) == 1), key="utv_ov") 
-            ss = float(dc.get("sos_szorzo") or 1.5) 
-            if ss <= 0: ss = 1.5 
-            sos_m = st.checkbox(f"🚨 SOS kiszállás ({ss:.1f}x)", value=False, key="utv_sos") 
-            ad, ih, kd = float(dc.get("alap_kiszallas_ft", 8000)), float(dc.get("ingyenes_km_hatar", 15)), float(dc.get("km_dij_ft", 380)) 
-            sz = 2 if oda_vissza else 1 
-            ossz_km = round(tav_egyirany * sz, 1) 
-            ek = 0.0 if tav_egyirany <= ih else round((tav_egyirany - ih) * sz, 1) 
-            kiszallas_netto = int(round((ad + ek * kd) * (ss if sos_m else 1.0))) 
-            km_dij = int(round(kiszallas_netto / ossz_km)) if ossz_km > 0 else int(kd) 
-            st.caption(f"⚙️ Alapdíj: {int(ad):,} Ft ({ih:g} km-ig) - Határ felett: {int(kd):,} Ft/km (extra: {ek:g} km) - Adónem: {afa}".replace(",", " ")) 
-            if "27%" in afa: st.success(f"💰 Kiszállási díj: **{kiszallas_netto:,} Ft + 27% ÁFA** = **Bruttó {int(round(kiszallas_netto*1.27)):,} Ft**".replace(",", " ")) 
-            elif "Ford" in afa: st.success(f"💰 Kiszállási díj: **{kiszallas_netto:,} Ft** (Fordított adózás)".replace(",", " ")) 
-            else: st.success(f"💰 Kiszállási díj: **{kiszallas_netto:,} Ft** (Alanyi adómentes - AAM)".replace(",", " ")) 
-            cel_mod = st.radio("Hová emeljük be a kiszállási díjat?", ["Új Projekt / Fődokumentum", "SOS Hibaelhárítás & Kármentés"], horizontal=True)
-            if st.button("📋 KISZÁLLÁSI DÍJ ÁTADÁSA A VARÁZSLÓBA", type="primary", use_container_width=True):
-                st.session_state["elotoltott_tetelek"] = [
-                    {"Megnevezés": f"Vidéki / helyszíni kiszállási díj ({indulas} - {cel_cim or 'Helyszín'}, {ossz_km:g} km)", "Mennyiség": ossz_km, "Egység": "km", "Egységár": int(km_dij), "Összesen": kiszallas_netto}
-                ]
-                if "SOS" in cel_mod:
-                    st.session_state.pop("sos_uj", None)
-                    st.session_state["aktiv_oldal"] = "sos_munka"
-                else:
-                    st.session_state.pop("proj_uj", None)
-                    st.session_state["aktiv_oldal"] = "uj_projekt"
-                st.rerun()
-        st.stop()
+                import urllib.request as _ur_k; exec(open("terkep_es_penzugy.py",encoding="utf-8").read(), tp.__dict__); import urllib.request as _ur_k; exec(open("terkep_es_penzugy.py",encoding="utf-8").read(), tp.__dict__); p1, p2 = tp._koord(indulas.strip()), tp._koord(cel_cim) 
+                if p1 and p2: 
+                    try: 
+                        ou = f"http:" + "//" + "/" .join(["router.project-osrm.org", "route", "v1", "driving", ""]) + f"{p1[0]},{p1[1]};{p2[0]},{p2[1]}?overview=full&geometries=geojson" 
+                        res = json.loads(_ur_k.urlopen(_ur_k.Request(ou, headers={"User-Agent": "CL/1"}), timeout=8).read().decode()) 
+                        if res.get("code") == "Ok" and res.get("routes"): 
+                            km_val = round(res["routes"][0]["distance"] / 1000.0, 1) 
+                            pc_val = int(round(res["routes"][0]["duration"] / 60.0)) 
+                            st.session_state["utv_km"] = km_val 
+                            st.session_state["utv_pc"] = pc_val 
+                            st.session_state["utv_tav"] = float(km_val) 
+                            st.session_state["utv_utvonal_txt"] = f"{indulas.strip()} -> {cel_cim}" 
+                            st.session_state["utv_p1"] = p1
+                            st.session_state["utv_p2"] = p2
+                            st.session_state["utv_coords"] = res["routes"][0].get("geometry", {}).get("coordinates", [])
+                            st.rerun() 
+                    except Exception as ex: 
+                        st.error(f"Útvonal-lekérdezési hiba: {ex}") 
+                else: 
+                    st.warning("A megadott cím pontos koordinátái nem találhatók, írd be kézzel a km-t a jobb oldalon!") 
+        st.markdown("---") 
+        st.markdown("**🚐 Napi többállomásos körút (Munkanaptár alapján):**") 
+        naptar_l = km.naptar_betolt(sb) 
+        nap_d = str(st.date_input("Melyik nap körútját tervezed?", key="utv_nap_d")) 
+        napi_cimek = [x.get("cim", "") for x in naptar_l if x.get("datum") == nap_d and x.get("cim", "").strip() and not x.get("zarolt")] 
+        if napi_cimek: 
+            st.info("📌 Megállók: " + " -> ".join(napi_cimek)) 
+            wp = pipe.join(napi_cimek[:-1]) 
+            korut_url = ("https://www.google.com/maps/dir/?api=1" + amp + f"origin={_up.quote(indulas.strip())}" + amp + f"destination={_up.quote(napi_cimek[-1])}" + amp + f"waypoints={_up.quote(wp)}" + amp + "travelmode=driving") if wp else ("https://www.google.com/maps/dir/?api=1" + amp + f"origin={_up.quote(indulas.strip())}" + amp + f"destination={_up.quote(napi_cimek[0])}" + amp + "travelmode=driving")
+            st.markdown(f"<a href='{korut_url}' target='_blank' style='display:block;text-align:center;background:#FFFFFF;color:#0B2545;border:2px solid #D4AF37;padding:10px;border-radius:10px;font-weight:800;text-decoration:none;'>🚐 TELJES NAPI KÖRÚT INDÍTÁSA GOOGLE TÉRKÉPEN</a>", unsafe_allow_html=True) 
+        else: 
+            st.caption("Ezen a napon nincs címmel rögzített munka a naptárban.") 
+    with uc2: 
+        st.subheader("🧮 2. Kiszállási Km- és Útidő-kalkulátor (Élő)") 
+        import sqlite3 as _sq 
+        dc = am.dijszabas_lekerdez() 
+        afa = str(prof.get("afa", "")).strip() or "Alanyi adómentes (AAM)" 
+        try: 
+            c = _sq.connect("cl_aquapipe.db") 
+            r = c.execute("SELECT ertek FROM beallitasok WHERE kulcs='afa_mod'").fetchone() 
+            c.close() 
+            if r and str(r[0]).strip(): afa = str(r[0]).strip() 
+        except Exception: pass 
+        if st.session_state.get("utv_km"): 
+            st.info(f"📍 Kalkulált útvonal: {st.session_state.get('utv_utvonal_txt', '')} | 📏 {st.session_state['utv_km']} km | ⏱️ ~{st.session_state.get('utv_pc', 0)} perc (egyirányú)") 
+            import utvonal_terkep_modul as _utm
+            _utm.elo_utvonal_terkep_megjelenit(st.session_state.get("utv_p1"), st.session_state.get("utv_p2"), st.session_state.get("utv_coords"), indulas.strip(), cel_cim or "Célállomás")
+        tav_egyirany = st.number_input("Egyirányú távolság (km):", min_value=0.0, value=float(st.session_state.get("utv_tav", 0.0)), step=0.5, key="utv_tav") 
+        oda_vissza = st.checkbox("Oda-vissza út (2x km)", value=bool(dc.get("oda_vissza", 1) == 1), key="utv_ov") 
+        ss = float(dc.get("sos_szorzo") or 1.5) 
+        if ss <= 0: ss = 1.5 
+        sos_m = st.checkbox(f"🚨 SOS kiszállás ({ss:.1f}x)", value=False, key="utv_sos") 
+        ad, ih, kd = float(dc.get("alap_kiszallas_ft", 8000)), float(dc.get("ingyenes_km_hatar", 15)), float(dc.get("km_dij_ft", 380)) 
+        sz = 2 if oda_vissza else 1 
+        ossz_km = round(tav_egyirany * sz, 1) 
+        ek = 0.0 if tav_egyirany <= ih else round((tav_egyirany - ih) * sz, 1) 
+        kiszallas_netto = int(round((ad + ek * kd) * (ss if sos_m else 1.0))) 
+        km_dij = int(round(kiszallas_netto / ossz_km)) if ossz_km > 0 else int(kd) 
+        st.caption(f"⚙️ Alapdíj: {int(ad):,} Ft ({ih:g} km-ig) - Határ felett: {int(kd):,} Ft/km (extra: {ek:g} km) - Adónem: {afa}".replace(",", " ")) 
+        if "27%" in afa: st.success(f"💰 Kiszállási díj: **{kiszallas_netto:,} Ft + 27% ÁFA** = **Bruttó {int(round(kiszallas_netto*1.27)):,} Ft**".replace(",", " ")) 
+        elif "Ford" in afa: st.success(f"💰 Kiszállási díj: **{kiszallas_netto:,} Ft** (Fordított adózás)".replace(",", " ")) 
+        else: st.success(f"💰 Kiszállási díj: **{kiszallas_netto:,} Ft** (Alanyi adómentes - AAM)".replace(",", " ")) 
+        cel_mod = st.radio("Hová emeljük be a kiszállási díjat?", ["Új Projekt / Fődokumentum", "SOS Hibaelhárítás & Kármentés"], horizontal=True)
+        if st.button("📋 KISZÁLLÁSI DÍJ ÁTADÁSA A VARÁZSLÓBA", type="primary", use_container_width=True):
+            st.session_state["elotoltott_tetelek"] = [
+                {"Megnevezés": f"Vidéki / helyszíni kiszállási díj ({indulas} - {cel_cim or 'Helyszín'}, {ossz_km:g} km)", "Mennyiség": ossz_km, "Egység": "km", "Egységár": int(km_dij), "Összesen": kiszallas_netto}
+            ]
+            if "SOS" in cel_mod:
+                st.session_state.pop("sos_uj", None)
+                st.session_state["aktiv_oldal"] = "sos_munka"
+            else:
+                st.session_state.pop("proj_uj", None)
+                st.session_state["aktiv_oldal"] = "uj_projekt"
+            st.rerun()
+    st.stop()
+
+elif st.session_state["aktiv_oldal"] == "ugyfel_app_studio":
+    if st.button("❌ Vissza a kezdőlapra", use_container_width=True, key="studio_vissza"):
+        st.session_state["aktiv_oldal"] = "fooldal"
+        st.rerun()
+    try:
+        import ugyfel_studio_es_csatorna as _usc_page
+        _usc_page.render_ugyfel_app_studio(sb)
+    except Exception as _est:
+        st.error(f"Ügyfél App Stúdió hiba: {_est}")
 
 elif st.session_state["aktiv_oldal"] == "raktar_anyag":
     st.markdown("<div class='kartya-doboz'><h3 style='color:#D4AF37;margin:0;'>📦 Raktárkészlet & Nagykereskedelmi Anyagrendelő PDF</h3></div>", unsafe_allow_html=True)
     if st.button("❌ Vissza a kezdőlapra", use_container_width=True, key="rak_vissza"):
         st.session_state["aktiv_oldal"] = "fooldal"
         st.rerun()
+    try:
+        import rendszer_mag_es_flotta as _rmf_rak
+        with st.expander("🚐 Szervizautó Flotta, Segédanyag Csomagok (BOM) & Selejt Leírás", expanded=True):
+            _rmf_rak.render_flotta_selejt_es_bom_kozpont()
+    except Exception as _erak:
+        st.error(f"Flotta/BOM modul hiba: {_erak}")
 
     st.markdown("<style>div[data-testid='stTabs'] button, div[data-testid='stTabs'] button * { color: #FFFFFF !important; -webkit-text-fill-color: #FFFFFF !important; font-weight: 800 !important; }</style>", unsafe_allow_html=True)
     rt1, rt2 = st.tabs(["📋 Projekt Anyagigény-összesítő & Rendelő PDF", "🚐 Szervizautó & Raktárkészlet Nyilvántartó"])
