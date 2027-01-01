@@ -17,7 +17,44 @@ def _aktiv_ceg_kod() -> str:
             pass
     return str(st.session_state.get("aktiv_ceg_kod", "CLAQUAPIPE-01")).strip().upper()
 
+
+def _felho_raktar_es_flotta_szinkron():
+    try:
+        if "felho_rk_szinkron_kesz" not in st.session_state:
+            st.session_state["felho_rk_szinkron_kesz"] = True
+            import raktar_felho_szinkron as _rfs
+            _rfs.raktar_le_felhobol()
+    except Exception:
+        pass
+    try:
+        import kozos_motor as _km, json as _js
+        sb = _km.get_sb()
+        ck = _aktiv_ceg_kod()
+        nyers = sb.storage.from_(_km.BUCKET_NEV).download(f"flotta_autok_{ck}.json")
+        lista = _js.loads(nyers.decode("utf-8"))
+        if isinstance(lista, list) and lista:
+            conn = sqlite3.connect(MAIN_DB, timeout=15.0)
+            conn.execute("""CREATE TABLE IF NOT EXISTS szervizautok (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, ceg_kod TEXT, auto_kod TEXT,
+                megnevezes TEXT, rendszam TEXT, sofor_nev TEXT, pin_kod TEXT, aktiv INTEGER DEFAULT 1, letrehozva TEXT
+            )""")
+            for a in lista:
+                ak = str(a.get("auto_kod", "")).strip()
+                if ak:
+                    van = conn.execute("SELECT id FROM szervizautok WHERE auto_kod=? AND ceg_kod=?", (ak, ck)).fetchone()
+                    if van:
+                        conn.execute("UPDATE szervizautok SET megnevezes=?, rendszam=?, sofor_nev=?, pin_kod=?, aktiv=1 WHERE id=?",
+                            (a.get("megnevezes",""), a.get("rendszam",""), a.get("sofor",""), a.get("pin_kod","1234"), van[0]))
+                    else:
+                        conn.execute("INSERT INTO szervizautok (ceg_kod, auto_kod, megnevezes, rendszam, sofor_nev, pin_kod, aktiv, letrehozva) VALUES (?,?,?,?,?,?,1,?)",
+                            (ck, ak, a.get("megnevezes",""), a.get("rendszam",""), a.get("sofor",""), a.get("pin_kod","1234"), "felho"))
+            conn.commit()
+            conn.close()
+    except Exception:
+        pass
+
 def szervizautok_lista() -> list:
+    _felho_raktar_es_flotta_szinkron()
     autok = []
     ceg_kod = _aktiv_ceg_kod()
     if os.path.exists(MAIN_DB):

@@ -667,3 +667,26 @@ if "biztonsagos_upload" in globals() and "_eredeti_biztonsagos_upload" not in gl
         except Exception:
             pass
         return _eredeti_biztonsagos_upload(sb, utvonal, adat_bytes, mime_tipus)
+
+# --- MULTI-TENANT CSATORNA IZOLACIO START ---
+import hashlib as _hl, json as _js, os as _os_mt
+
+def get_aktiv_cegkod(override_kod=None):
+    if override_kod and str(override_kod).strip():
+        return str(override_kod).strip().upper()
+    for _fn in ["ceg_konfig.json", "vallalkozoi_profil.json"]:
+        if _os_mt.path.exists(_fn):
+            try:
+                _d = _js.loads(open(_fn, encoding="utf-8").read())
+                _c = str(_d.get("ceg_kod", "")).strip().upper()
+                if _c:
+                    return _c
+            except Exception:
+                pass
+    return "CLAQUAPIPE-01"
+
+def get_izolalt_csatorna(override_kod=None):
+    _ck = get_aktiv_cegkod(override_kod)
+    _h = _hl.sha256(f"CL-AQUAPIPE-SECURE-CHANNEL::{_ck}".encode("utf-8")).hexdigest()[:16]
+    return f"{_ck}_{_h}"
+# --- MULTI-TENANT CSATORNA IZOLACIO END ---

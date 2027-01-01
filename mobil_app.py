@@ -1136,17 +1136,13 @@ elif st.session_state["aktiv_oldal"] == "mentett_dok":
                 elif pmv["lepes"] == 3:
                     st.subheader("4. Előtte Fotódokumentáció (Munkakezdés előtti állapot)")
                     fg1, fg2 = st.columns(2)
-                    if fg1.button("📁 Képek feltöltése az eszközről", type="primary", use_container_width=True, key="pm_up_btn"):
-                        import tkinter as tk
-                        from tkinter import filedialog
-                        root_tk = tk.Tk()
-                        root_tk.withdraw()
-                        root_tk.wm_attributes("-topmost", 1)
-                        fajlok = filedialog.askopenfilenames(title="Válassz képeket", filetypes=[("Képfájlok", "*.jpg *.jpeg *.png *.webp")])
-                        root_tk.destroy()
-                        for utv in fajlok:
-                            pmv["fotok_elotte"].append({"nev": os.path.splitext(os.path.basename(utv))[0], "bytes": open(utv, "rb").read()})
-                        if fajlok:
+                    with fg1:
+                        if "pm_up_idx" not in st.session_state: st.session_state["pm_up_idx"] = 0
+                        pm_fel = st.file_uploader("📁 Képek választása a galériából / fájlból", type=["jpg", "jpeg", "png", "webp"], accept_multiple_files=True, key=f"pmup_{st.session_state['pm_up_idx']}")
+                        if pm_fel:
+                            for uf in pm_fel:
+                                pmv["fotok_elotte"].append({"nev": os.path.splitext(uf.name)[0], "bytes": uf.getvalue()})
+                            st.session_state["pm_up_idx"] += 1
                             st.rerun()
 
                     if fg2.button("📸 Kamera megnyitása / Fotó készítése", use_container_width=True, key="pm_cam_btn"):
@@ -1474,17 +1470,13 @@ elif st.session_state["aktiv_oldal"] == "mentett_dok":
                 st.session_state["fv_kepek"] = []
 
             fg1, fg2 = st.columns(2)
-            if fg1.button("📁 Képek feltöltése az eszközről", type="primary", use_container_width=True, key="fv_up"):
-                import tkinter as tk
-                from tkinter import filedialog
-                rtk = tk.Tk()
-                rtk.withdraw()
-                rtk.wm_attributes("-topmost", 1)
-                fajlok = filedialog.askopenfilenames(title="Válassz képeket", filetypes=[("Képfájlok", "*.jpg *.jpeg *.png *.webp")])
-                rtk.destroy()
-                for utv in fajlok:
-                    st.session_state["fv_kepek"].append({"nev": os.path.splitext(os.path.basename(utv))[0], "bytes": open(utv, "rb").read()})
-                if fajlok:
+            with fg1:
+                if "fv_up_idx" not in st.session_state: st.session_state["fv_up_idx"] = 0
+                fv_fel = st.file_uploader("📁 Képek választása a galériából / fájlból", type=["jpg", "jpeg", "png", "webp"], accept_multiple_files=True, key=f"fvup_{st.session_state['fv_up_idx']}")
+                if fv_fel:
+                    for uf in fv_fel:
+                        st.session_state["fv_kepek"].append({"nev": os.path.splitext(uf.name)[0], "bytes": uf.getvalue()})
+                    st.session_state["fv_up_idx"] += 1
                     st.rerun()
             if fg2.button("📸 Kamera megnyitása / Fotó készítése", use_container_width=True, key="fv_cam_b"):
                 st.session_state["fv_cam_on"] = not st.session_state.get("fv_cam_on", False)
@@ -1585,8 +1577,12 @@ elif st.session_state["aktiv_oldal"] == "mentett_dok":
         return fajlok_mem, ev_str, kat_mappa, cs_nev
 
     def _pc_mappa_tallozas_es_mentes(cs_elem: dict, kategoria_override: str = ""):
-        import tkinter as tk
-        from tkinter import filedialog
+        try:
+            import tkinter as tk
+            from tkinter import filedialog
+        except Exception:
+            st.info("Mobilon és felhőben használd a ZIP letöltés gombot a csomag mentéséhez!")
+            return None
         root = tk.Tk()
         root.withdraw()
         root.attributes("-topmost", True)

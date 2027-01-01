@@ -4,6 +4,116 @@ import streamlit as st
 from datetime import datetime
 from adatbazis import _kapcs
 
+def _biztosit_arazas_es_torzs_tablak():
+    import csv as _csv, os as _os_ab, re as _re_ab
+    conn = _kapcs()
+    cur = conn.cursor()
+    cur.execute("""CREATE TABLE IF NOT EXISTS arlistak (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        nev TEXT UNIQUE NOT NULL,
+        arres_szazalek REAL DEFAULT 35.0,
+        forras_fajl TEXT DEFAULT '',
+        frissitve TEXT DEFAULT ''
+    )""")
+    cur.execute("""CREATE TABLE IF NOT EXISTS anyagok (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        arlista_id INTEGER NOT NULL,
+        cikkszam TEXT DEFAULT '',
+        nev TEXT NOT NULL,
+        egyseg TEXT DEFAULT 'db',
+        beszerzesi_netto_ar REAL DEFAULT 0,
+        kategoria TEXT DEFAULT 'Nagykereskedelmi'
+    )""")
+    cur.execute("""CREATE TABLE IF NOT EXISTS munkadijak (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        tipus TEXT DEFAULT 'Munkadij',
+        kategoria TEXT DEFAULT 'Altalanos',
+        nev TEXT NOT NULL,
+        egyseg TEXT DEFAULT 'db',
+        normal_ar REAL DEFAULT 0,
+        sos_ar REAL DEFAULT 0,
+        aktiv INTEGER DEFAULT 1
+    )""")
+    cur.execute("""CREATE TABLE IF NOT EXISTS dijszabas_beallitasok (
+        id INTEGER PRIMARY KEY,
+        alap_kiszallas_ft REAL DEFAULT 8000.0,
+        ingyenes_km_hatar REAL DEFAULT 15.0,
+        km_dij_ft REAL DEFAULT 380.0,
+        oda_vissza INTEGER DEFAULT 1,
+        sos_szorzo REAL DEFAULT 1.5
+    )""")
+    cur.execute("""CREATE TABLE IF NOT EXISTS szervizautok (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        ceg_kod TEXT DEFAULT 'CLAQUAPIPE-01',
+        auto_kod TEXT DEFAULT '',
+        megnevezes TEXT DEFAULT '',
+        rendszam TEXT DEFAULT '',
+        sofor_nev TEXT DEFAULT '',
+        pin_kod TEXT DEFAULT '1234',
+        aktiv INTEGER DEFAULT 1,
+        letrehozva TEXT DEFAULT ''
+    )""")
+    cur.execute("INSERT OR IGNORE INTO dijszabas_beallitasok (id, alap_kiszallas_ft, ingyenes_km_hatar, km_dij_ft, oda_vissza, sos_szorzo) VALUES (1, 8000.0, 15.0, 380.0, 1, 1.5)")
+    conn.commit()
+
+    if cur.execute("SELECT COUNT(*) FROM anyagok").fetchone()[0] == 0:
+        betoltve = False
+        try:
+            import kozponti_torzs_es_ar_hid as _kt
+            if hasattr(_kt, "kozponti_arlista_lekeres"):
+                df_k = _kt.kozponti_arlista_lekeres()
+                if df_k is not None and len(df_k) > 0:
+                    cur.execute("INSERT OR IGNORE INTO arlistak (nev, arres_szazalek, forras_fajl, frissitve) VALUES ('Kozponti Torzslista', 35.0, 'felho_szinkron', 'auto')")
+                    lid = cur.execute("SELECT id FROM arlistak WHERE nev='Kozponti Torzslista'").fetchone()[0]
+                    sorok = []
+                    for _, r in df_k.iterrows():
+                        nv = str(r.get("megnevezes", r.get("nev", ""))).strip()
+                        if nv:
+                            sorok.append((lid, str(r.get("cikkszam", "")), nv, str(r.get("egyseg", "db") or "db"), float(r.get("beszerzesi_ar", r.get("netto_ar", 0)) or 0), str(r.get("kategoria", "Kozponti"))))
+                    if sorok:
+                        cur.executemany("INSERT INTO anyagok (arlista_id, cikkszam, nev, egyseg, beszerzesi_netto_ar, kategoria) VALUES (?,?,?,?,?,?)", sorok)
+                        conn.commit()
+                        betoltve = True
+        except Exception:
+            pass
+
+        if not betoltve and _os_ab.path.exists("anyaglista.csv"):
+            try:
+                cur.execute("INSERT OR IGNORE INTO arlistak (nev, arres_szazalek, forras_fajl, frissitve) VALUES ('Kozponti Anyaglista', 35.0, 'anyaglista.csv', 'auto')")
+                lid = cur.execute("SELECT id FROM arlistak WHERE nev='Kozponti Anyaglista'").fetchone()[0]
+                with open("anyaglista.csv", "r", encoding="utf-8-sig", errors="ignore") as _f:
+                    _rd = _csv.DictReader(_f, delimiter=";")
+                    sorok = []
+                    for r in _rd:
+                        nv = str(r.get("Megnevezés") or r.get("nev") or r.get("Megnevezes") or "").strip()
+                        if nv:
+                            ar_raw = str(r.get("Nettó ár") or r.get("beszerzesi_netto_ar") or r.get("Ar") or "0").replace(" ", "").replace(",", ".")
+                            try:
+                                ar_v = float(_re_ab.sub(r"[^0-9.]", "", ar_raw) or 0)
+                            except Exception:
+                                ar_v = 0.0
+                            sorok.append((lid, str(r.get("Cikkszám", r.get("cikkszam", ""))), nv, str(r.get("Egység", r.get("egyseg", "db")) or "db"), ar_v, str(r.get("Kategória", "Nagykereskedelmi"))))
+                    if sorok:
+                        cur.executemany("INSERT INTO anyagok (arlista_id, cikkszam, nev, egyseg, beszerzesi_netto_ar, kategoria) VALUES (?,?,?,?,?,?)", sorok)
+                        conn.commit()
+            except Exception:
+                pass
+
+    if cur.execute("SELECT COUNT(*) FROM munkadijak").fetchone()[0] == 0:
+        alap_md = [
+            ("Munkadij", "SOS Elharitas", "SOS Hibaelharitas es Kiszallas (1. ora)", "ora", 18000.0, 27000.0, 1),
+            ("Munkadij", "SOS Elharitas", "SOS Csotores Szakaszolas es Ideiglenes Zarolas", "db", 22000.0, 33000.0, 1),
+            ("Munkadij", "Dugulaselharitas", "Gepi Spiralos Dugulaselharitas (D32-D110)", "alkalom", 25000.0, 36000.0, 1),
+            ("Munkadij", "Vizszereles", "Sarokszelep / Flexibilis Cso Csere", "db", 8500.0, 12500.0, 1),
+            ("Munkadij", "Vizszereles", "Csaptelep Leszereles es Uj Felszereles", "db", 14000.0, 21000.0, 1),
+            ("Munkadij", "Futes", "Keringeto Szivattyu / Biztonsagi Szelep Csere", "db", 19000.0, 28500.0, 1),
+            ("Munkadij", "Diagnosztika", "Muszeres Nyomasproba es Szivargas-kereses", "alkalom", 24000.0, 34000.0, 1)
+        ]
+        cur.executemany("INSERT INTO munkadijak (tipus, kategoria, nev, egyseg, normal_ar, sos_ar, aktiv) VALUES (?,?,?,?,?,?,?)", alap_md)
+        conn.commit()
+    conn.close()
+
+
 def arlista_mentes(nev: str, arres_szazalek: float, forras_fajl: str, tetelek_df: pd.DataFrame) -> int:
     conn = _kapcs()
     cur = conn.cursor()
@@ -38,6 +148,7 @@ def arlista_mentes(nev: str, arres_szazalek: float, forras_fajl: str, tetelek_df
     return len(sorok)
 
 def varazslo_anyagok_lekerdez(kereses: str = "") -> list:
+    _biztosit_arazas_es_torzs_tablak()
     """KIZÁRÓLAG az árréssel növelt eladási árat adja vissza a varázslóknak. A beszerzési ár rejtve marad."""
     conn = _kapcs()
     cur = conn.cursor()
@@ -67,6 +178,7 @@ def varazslo_anyagok_lekerdez(kereses: str = "") -> list:
     return eredmeny
 
 def varazslo_munkadijak_lekerdez(sos_mod: bool = False) -> list:
+    _biztosit_arazas_es_torzs_tablak()
     conn = _kapcs()
     sorok = conn.execute(
         "SELECT id, tipus, kategoria, nev, egyseg, normal_ar, sos_ar FROM munkadijak WHERE aktiv=1 ORDER BY tipus DESC, kategoria ASC, nev ASC"
@@ -78,6 +190,7 @@ def varazslo_munkadijak_lekerdez(sos_mod: bool = False) -> list:
     } for r in sorok]
 
 def dijszabas_lekerdez() -> dict:
+    _biztosit_arazas_es_torzs_tablak()
     conn = _kapcs()
     r = conn.execute("SELECT alap_kiszallas_ft, ingyenes_km_hatar, km_dij_ft, oda_vissza, sos_szorzo FROM dijszabas_beallitasok WHERE id=1").fetchone()
     conn.close()
