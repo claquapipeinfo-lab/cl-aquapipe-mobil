@@ -33,16 +33,27 @@ def ajanlat_osszegek_kinyer(cs):
 def nav_gombok(szv, oldal_idx, kov_idx, kihagy_cb=None):
     st.markdown("---")
     mj_k = f"szv_megj_{oldal_idx}"
-    szv.setdefault("oldal_megj", {})[mj_k] = st.text_area("📝 Kiegészítő szerződéses megjegyzés ehhez a szakaszhoz (opcionális):", value=szv.get("oldal_megj", {}).get(mj_k, ""), height=70, key=f"ta_{mj_k}")
+    szv.setdefault("oldal_megj", {})[mj_k] = st.text_area("Kiegészítő megjegyzés:", value=szv.get("oldal_megj", {}).get(mj_k, ""), height=70, key=f"ta_{mj_k}")
+    if isinstance(szv.get("rogzitett"), set): szv["rogzitett"] = list(szv["rogzitett"])
+    rog_l = szv.setdefault("rogzitett", [0, 1, 2, 3, 4])
     c1, c2, c3 = st.columns(3)
-    if c1.button("💾 Rögzítés", type="primary", use_container_width=True, key=f"szv_rog_{oldal_idx}"):
-        szv.setdefault("rogzitett", set()).add(oldal_idx)
-        st.toast("Rögzítve a dokumentumra!", icon="✅"); st.success("✅ A szakasz feltételei és megjegyzései rögzítve a szerződésbe!")
+    if c1.button("💾 Oldal mentése / Rögzítés", type="primary", use_container_width=True, key=f"szv_rog_{oldal_idx}"):
+        if oldal_idx == 0 and not str(szv.get("ugyfel", {}).get("nev", "")).strip():
+            st.error("⚠️ A Megrendelő neve kötelező!"); return
+        if oldal_idx not in rog_l: rog_l.append(oldal_idx)
+        if hasattr(km, "auto_torzs_ugyfel_mentes_teljes") and isinstance(szv.get("ugyfel"), dict):
+            km.auto_torzs_ugyfel_mentes_teljes(szv["ugyfel"], "Vállalkozási Szerződés")
+        st.success("✅ Oldal adatai rögzítve!")
     if kov_idx is not None:
         if c2.button("➡️ Tovább", use_container_width=True, key=f"szv_tov_{oldal_idx}"):
-            szv.setdefault("rogzitett", set()).add(oldal_idx); szv["lepes"] = kov_idx; st.rerun()
+            if oldal_idx == 0 and not str(szv.get("ugyfel", {}).get("nev", "")).strip():
+                st.error("⚠️ A Megrendelő neve kötelező!"); return
+            if oldal_idx not in rog_l: rog_l.append(oldal_idx)
+            if hasattr(km, "auto_torzs_ugyfel_mentes_teljes") and isinstance(szv.get("ugyfel"), dict):
+                km.auto_torzs_ugyfel_mentes_teljes(szv["ugyfel"], "Vállalkozási Szerződés")
+            szv["lepes"] = kov_idx; st.rerun()
         if c3.button("⏭️ Tovább mentés nélkül", use_container_width=True, key=f"szv_kih_{oldal_idx}"):
-            szv.setdefault("rogzitett", set()).discard(oldal_idx)
+            if oldal_idx in rog_l: rog_l.remove(oldal_idx)
             if kihagy_cb: kihagy_cb()
             szv["lepes"] = kov_idx; st.rerun()
 
@@ -132,14 +143,17 @@ def render_vallalkozasi_szerzodes_varazslo(sb):
             ca1, ca2, ca3 = st.columns([1, 1.5, 2.5])
             uj_irsz = ca1.text_input("Irányítószám:", value=u.get("irsz", ""), key="szv_u_irsz")
             if uj_irsz != u.get("irsz", "") and len(uj_irsz.strip()) == 4:
-                u["irsz"] = uj_irsz.strip(); tal_v = irsz_mod.telepules_keres(u["irsz"]) if hasattr(irsz_mod, "telepules_keres") else ""
+                u["irsz"] = uj_irsz.strip(); tal_v = irsz_mod.telepules_keres(u["irsz"])
                 if tal_v: u["varos"] = tal_v; st.rerun()
             u["irsz"], u["varos"], u["utca"] = uj_irsz, ca2.text_input("Település:", value=u.get("varos", ""), key="szv_u_varos"), ca3.text_input("Utca, házszám:", value=u.get("utca", ""), key="szv_u_utca")
-            kk.munkavegzes_helyszine_mezok(u, "szerzodes_varazslo_1")
-            cb1, cb2, cb3 = st.columns(3)
-            u["tel"], u["email"], u["adoszam"] = cb1.text_input("Telefonszám:", value=u.get("tel", ""), key="szv_u_tel"), cb2.text_input("E-mail cím:", value=u.get("email", ""), key="szv_u_email"), cb3.text_input("Adószám (cég esetén):", value=u.get("adoszam", ""), key="szv_u_ado")
-            alap_cim = f"{u.get('irsz', '')} {u.get('varos', '')}, {u.get('utca', '')}".strip(", ")
-            szv["munkavegzes_helye"] = st.text_input("📍 Munkavégzés pontos helyszíne (ha eltér a lakcímtől/székhelytől):", value=szv.get("munkavegzes_helye", "") or alap_cim, key="szv_mv_hely")
+        _szv_mv_k = kk.munkavegzes_helyszine_mezok(u, "szerzodes_varazslo_1")
+        if _szv_mv_k:
+            szv["munkavegzes_helye"] = _szv_mv_k
+            u["munkavegzes_helye"] = _szv_mv_k
+        _szv_mv_ex = st.text_input("📍 Munkavégzés pontos helyszíne (ha eltér):", value=szv.get("munkavegzes_helye", ""))
+        if _szv_mv_ex.strip():
+            szv["munkavegzes_helye"] = _szv_mv_ex.strip()
+            u["munkavegzes_helye"] = _szv_mv_ex.strip()
             nav_gombok(szv, 0, 1)
         elif szv["lepes"] == 1:
             st.subheader("2. A Szerződés Tárgya, Határidők és Munkaterület-átadás")
@@ -172,21 +186,31 @@ def render_vallalkozasi_szerzodes_varazslo(sb):
             szv["elozetes_ssz"] = ssz_elo; ma_str = datetime.now().strftime("%Y.%m.%d."); prof_snap = dict(st.session_state["profil"])
             u = szv["ugyfel"]; veg_d = int(szv.get("anyag_koltseg", 0)) + int(szv.get("munkadij_koltseg", 0))
             st.info(f"📋 **Összesítő — Sorszám:** {ssz_elo} | **Megrendelő:** {u.get('nev', '-')} | **Helyszín:** {szv.get('munkavegzes_helye', '-')} | **Időszak:** {szv.get('kezdes_datum', '-')} – {szv.get('befejezes_datum', '-')} | **Anyag:** {int(szv.get('anyag_koltseg', 0)):,} Ft | **Munkadíj:** {int(szv.get('munkadij_koltseg', 0)):,} Ft | **Mindösszesen:** {veg_d:,} Ft ({szv.get('afa_jelleg', '')})".replace(",", " "))
-            with st.expander("✍️ Digitális aláírás felvétele terepen (opcionális — élő aláíráshoz kihagyható)", expanded=True):
-                components.html('<div style="border:2px solid #D4AF37;border-radius:10px;background:#FFF;padding:6px;text-align:center"><canvas id="pad" width="400" height="140" style="width:100%;height:140px;touch-action:none;border-bottom:1px dashed #ccc"></canvas><div style="margin-top:6px;display:flex;gap:8px"><button type="button" onclick="ctx.clearRect(0,0,c.width,c.height)" style="flex:1;padding:8px;border-radius:8px;border:1px solid #0B2545;background:#f0f0f0;font-weight:bold">🗑️ Törlés</button><button type="button" onclick="ment()" style="flex:2;padding:8px;border-radius:8px;border:none;background:#D4AF37;color:#0B2545;font-weight:bold">✍️ Kész, rögzítés</button></div></div><script>var c=document.getElementById("pad"),ctx=c.getContext("2d"),d=false;ctx.lineWidth=3;ctx.lineCap="round";ctx.strokeStyle="#0B2545";function pos(e){var r=c.getBoundingClientRect(),t=e.touches?e.touches[0]:e;return{x:(t.clientX-r.left)*(c.width/r.width),y:(t.clientY-r.top)*(c.height/r.height)}}function st(e){e.preventDefault();d=true;var p=pos(e);ctx.beginPath();ctx.moveTo(p.x,p.y)}function mv(e){if(!d)return;e.preventDefault();var p=pos(e);ctx.lineTo(p.x,p.y);ctx.stroke()}function en(){d=false}c.addEventListener("touchstart",st,{passive:false});c.addEventListener("touchmove",mv,{passive:false});c.addEventListener("touchend",en);c.addEventListener("mousedown",st);c.addEventListener("mousemove",mv);c.addEventListener("mouseup",en);function ment(){var u=c.toDataURL("image/png"),ts=window.parent.document.querySelectorAll("textarea");for(var i=0;i<ts.length;i++)if(ts[i].getAttribute("aria-label")==="SZV_AL"){ts[i].focus();Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype,"value").set.call(ts[i],u);ts[i].dispatchEvent(new Event("input",{bubbles:true}));ts[i].dispatchEvent(new Event("change",{bubbles:true}));break;}setTimeout(function(){var bs=window.parent.document.querySelectorAll("button");for(var j=0;j<bs.length;j++)if(bs[j].innerText.includes("Aláírás ráhelyezése")){bs[j].click();break;}},250);}</script>', height=215)
-                st.button("📥 Aláírás ráhelyezése a PDF-re", key="szv_al_sync")
-                al_b64 = st.text_area("SZV_AL", height=1, label_visibility="collapsed")
+            with st.expander("✍️ Digitális aláírás felvétele terepen", expanded=True):
+                components.html(base64.b64decode("PGRpdiBzdHlsZT0nYm9yZGVyOjJweCBzb2xpZCAjRDRBRjM3O2JvcmRlci1yYWRpdXM6MTBweDtiYWNrZ3JvdW5kOiNGRkY7cGFkZGluZzo4cHg7Jz48Y2FudmFzIGlkPSdzenZfcGFkJyB3aWR0aD0nNTAwJyBoZWlnaHQ9JzE1MCcgc3R5bGU9J3dpZHRoOjEwMCU7aGVpZ2h0OjE1MHB4O3RvdWNoLWFjdGlvbjpub25lO2N1cnNvcjpjcm9zc2hhaXI7Jz48L2NhbnZhcz48ZGl2IHN0eWxlPSdkaXNwbGF5OmZsZXg7Z2FwOjhweDttYXJnaW4tdG9wOjZweDsnPjxidXR0b24gdHlwZT0nYnV0dG9uJyBvbmNsaWNrPSJ2YXIgYz1kb2N1bWVudC5nZXRFbGVtZW50QnlJZCgnc3p2X3BhZCcpO2MuZ2V0Q29udGV4dCgnMmQnKS5jbGVhclJlY3QoMCwwLGMud2lkdGgsYy5oZWlnaHQpOyIgc3R5bGU9J2ZsZXg6MTtwYWRkaW5nOjEwcHg7YmFja2dyb3VuZDojNDU1QTY0O2NvbG9yOiNGRkY7Zm9udC13ZWlnaHQ6Ym9sZDtib3JkZXI6bm9uZTtib3JkZXItcmFkaXVzOjhweDtjdXJzb3I6cG9pbnRlcjsnPlTDtnJsw6lzPC9idXR0b24+PGJ1dHRvbiB0eXBlPSdidXR0b24nIG9uY2xpY2s9InZhciBkPWRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCdzenZfcGFkJykudG9EYXRhVVJMKCdpbWFnZS9wbmcnKTt2YXIgZG9jcz1bZG9jdW1lbnRdO3RyeXtpZih3aW5kb3cucGFyZW50JiZ3aW5kb3cucGFyZW50LmRvY3VtZW50KWRvY3MucHVzaCh3aW5kb3cucGFyZW50LmRvY3VtZW50KTt9Y2F0Y2goZSl7fXRyeXtpZih3aW5kb3cudG9wJiZ3aW5kb3cudG9wLmRvY3VtZW50KWRvY3MucHVzaCh3aW5kb3cudG9wLmRvY3VtZW50KTt9Y2F0Y2goZSl7fWZvcih2YXIgaz0wO2s8ZG9jcy5sZW5ndGg7aysrKXt2YXIgdD1kb2NzW2tdLnF1ZXJ5U2VsZWN0b3JBbGwoJ3RleHRhcmVhJyk7Zm9yKHZhciBpPTA7aTx0Lmxlbmd0aDtpKyspe2lmKHRbaV0uZ2V0QXR0cmlidXRlKCdhcmlhLWxhYmVsJyk9PT0nU1pWX0FMJ3x8KHRbaV0ucGxhY2Vob2xkZXImJnRbaV0ucGxhY2Vob2xkZXIuaW5kZXhPZignU1pWX0FMJykhPT0tMSkpe3RbaV0uZm9jdXMoKTtPYmplY3QuZ2V0T3duUHJvcGVydHlEZXNjcmlwdG9yKHdpbmRvdy5IVE1MVGV4dEFyZWFFbGVtZW50LnByb3RvdHlwZSwndmFsdWUnKS5zZXQuY2FsbCh0W2ldLGQpO3RbaV0uZGlzcGF0Y2hFdmVudChuZXcgRXZlbnQoJ2lucHV0Jyx7YnViYmxlczp0cnVlfSkpO3RbaV0uZGlzcGF0Y2hFdmVudChuZXcgRXZlbnQoJ2NoYW5nZScse2J1YmJsZXM6dHJ1ZX0pKTt0W2ldLmJsdXIoKTt9fXZhciBicz1kb2NzW2tdLnF1ZXJ5U2VsZWN0b3JBbGwoJ2J1dHRvbicpO2Zvcih2YXIgaj0wO2o8YnMubGVuZ3RoO2orKyl7aWYoYnNbal0uaW5uZXJUZXh0JiZic1tqXS5pbm5lclRleHQuaW5kZXhPZignQWzDocOtcsOhcyByw6FoZWx5ZXrDqXNlJykhPT0tMSl7c2V0VGltZW91dCgoZnVuY3Rpb24oYil7cmV0dXJuIGZ1bmN0aW9uKCl7Yi5jbGljaygpO307fSkoYnNbal0pLDE4MCk7fX19IiBzdHlsZT0nZmxleDoyO3BhZGRpbmc6MTBweDtiYWNrZ3JvdW5kOiMwQjI1NDU7Y29sb3I6I0Q0QUYzNztmb250LXdlaWdodDpib2xkO2JvcmRlcjpub25lO2JvcmRlci1yYWRpdXM6OHB4O2N1cnNvcjpwb2ludGVyOyc+TWVncmVuZGVsxZEgYWzDocOtcsOhc8OhbmFrIHLDtmd6w610w6lzZTwvYnV0dG9uPjwvZGl2PjwvZGl2PjxzY3JpcHQ+dmFyIGM9ZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ3N6dl9wYWQnKSx4PWMuZ2V0Q29udGV4dCgnMmQnKSxyPWZhbHNlO3gubGluZVdpZHRoPTM7eC5saW5lQ2FwPSdyb3VuZCc7eC5zdHJva2VTdHlsZT0nIzBCMjU0NSc7Yy5vbnRvdWNoc3RhcnQ9Yy5vbm1vdXNlZG93bj1lPT57ZS5wcmV2ZW50RGVmYXVsdCgpO3I9dHJ1ZTt2YXIgYj1jLmdldEJvdW5kaW5nQ2xpZW50UmVjdCgpLHQ9ZS50b3VjaGVzP2UudG91Y2hlc1swXTplO3guYmVnaW5QYXRoKCk7eC5tb3ZlVG8oKHQuY2xpZW50WC1iLmxlZnQpKihjLndpZHRoL2Iud2lkdGgpLCh0LmNsaWVudFktYi50b3ApKihjLmhlaWdodC9iLmhlaWdodCkpO307Yy5vbnRvdWNobW92ZT1jLm9ubW91c2Vtb3ZlPWU9PntpZighcilyZXR1cm47ZS5wcmV2ZW50RGVmYXVsdCgpO3ZhciBiPWMuZ2V0Qm91bmRpbmdDbGllbnRSZWN0KCksdD1lLnRvdWNoZXM/ZS50b3VjaGVzWzBdOmU7eC5saW5lVG8oKHQuY2xpZW50WC1iLmxlZnQpKihjLndpZHRoL2Iud2lkdGgpLCh0LmNsaWVudFktYi50b3ApKihjLmhlaWdodC9iLmhlaWdodCkpO3guc3Ryb2tlKCk7fTtjLm9udG91Y2hlbmQ9Yy5vbm1vdXNldXA9KCk9PnI9ZmFsc2U7PC9zY3JpcHQ+").decode("utf-8"), height=225)
+                st.button("📡 Aláírás ráhelyezése a PDF-re", key="szv_al_sync")
+                al_b64 = st.text_area("SZV_AL", height=68, placeholder="SZV_AL_DATA", label_visibility="collapsed")
                 if al_b64 and al_b64.startswith("data:image/png;base64,") and st.session_state.get("szv_utolso_al") != al_b64:
                     open("ugyfel_alairas_akt.png", "wb").write(base64.b64decode(al_b64.split(",")[1])); st.session_state["szv_utolso_al"] = al_b64; st.rerun()
+                up_szv_al = st.file_uploader("Vagy aláíráskép feltöltése (PNG/JPG):", type=["png", "jpg", "jpeg"], key="szv_al_up_file")
+                if up_szv_al and st.button("💾 Feltöltött aláírás ráhelyezése", key="szv_al_up_btn"):
+                    open("ugyfel_alairas_akt.png", "wb").write(up_szv_al.getvalue()); st.rerun()
                 if os.path.exists("ugyfel_alairas_akt.png"):
-                    ac1, ac2 = st.columns([3, 1])
-                    ac1.success("✅ Megrendelő aláírása rögzítve a szerződésen!")
-                    if ac2.button("🗑️ Aláírás törlése", key="szv_al_del"): os.remove("ugyfel_alairas_akt.png"); st.rerun()
+                    ac1, ac2, ac3 = st.columns([2.2, 1.3, 1])
+                    ac1.success("✅ Megrendelő aláírása rögzítve!")
+                    ac2.image("ugyfel_alairas_akt.png", width=160)
+                    if ac3.button("🗑️ Törlés", key="szv_al_del"): os.remove("ugyfel_alairas_akt.png"); st.session_state["szv_utolso_al"] = ""; st.rerun()
+            if hasattr(km, "auto_torzs_ugyfel_mentes_teljes"): km.auto_torzs_ugyfel_mentes_teljes(u, "Vállalkozási Szerződés")
             pdf_bytes = dok.general_hivatalos_dokumentum(osszeallit_szerzodes_adat(szv, prof_snap, ssz_elo, ma_str)).getvalue()
-            if st.button("👁️ Szerződés PDF Előnézet megtekintése", key="szv_prev_btn", use_container_width=True):
-                dv = fitz.open(stream=pdf_bytes, filetype="pdf")
-                for pi in range(len(dv)): st.image(dv.load_page(pi).get_pixmap(dpi=190).tobytes("png"), width=720)
-                dv.close()
+            if st.button("👁️ Szerződés PDF Előnézet megtekintése (Oldalkép)", key="szv_prev_btn", use_container_width=True):
+                st.session_state["szv_pdf_prev_aktiv"] = not st.session_state.get("szv_pdf_prev_aktiv", False)
+            if st.session_state.get("szv_pdf_prev_aktiv"):
+                try:
+                    import fitz as _fz_szv
+                    dv = _fz_szv.open(stream=pdf_bytes, filetype="pdf")
+                    for pi in range(len(dv)): st.image(dv.load_page(pi).get_pixmap(dpi=170).tobytes("png"), caption=f"{pi+1}. oldal", use_container_width=True)
+                    dv.close()
+                except Exception as _eszv: st.error(f"Oldalkép hiba: {_eszv}")
             if st.button("💾 VÁLLALKOZÁSI SZERZŐDÉS MENTÉSE A FELHŐBE", type="primary", use_container_width=True, key="szv_ment_btn"):
                 def _szv_up(utv, adat_b):
                     _sb_c = km.get_sb(); _url = f"{_sb_c.supabase_url}/storage/v1/object/{km.BUCKET_NEV}/{utv}"

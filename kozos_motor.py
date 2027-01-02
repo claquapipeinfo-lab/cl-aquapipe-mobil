@@ -724,6 +724,44 @@ def munkavegzes_cim_kinyer(u: dict, extra_szoveg: str = "") -> str:
             pass
     return ""
 
+
+def auto_torzs_ugyfel_mentes_teljes(u_adat: dict, forras_cimke: str = 'Varazslo'):
+    try:
+        if not isinstance(u_adat, dict): return
+        nev = str(u_adat.get('nev') or u_adat.get('ugyfel_nev') or '').strip()
+        if not nev or nev == '-': return
+        irsz = str(u_adat.get('irsz', '')).strip()
+        varos = str(u_adat.get('varos', '')).strip()
+        utca = str(u_adat.get('utca', '')).strip()
+        lakcim = f'{irsz} {varos}, {utca}'.strip(', ').strip() or str(u_adat.get('cim') or '').strip()
+        tel = str(u_adat.get('tel') or u_adat.get('telefon') or '').strip()
+        email = str(u_adat.get('email') or '').strip()
+        adoszam = str(u_adat.get('adoszam') or '').strip()
+        kapcs = str(u_adat.get('kapcsolattarto') or '').strip()
+        sb_l = get_sb()
+        lista = ugyfelek_betolt(sb_l)
+        for m in lista:
+            if str(m.get('nev', '')).strip().lower() == nev.lower() and (
+                str(m.get('cim', '')).strip().lower() == lakcim.lower() or (tel and str(m.get('telefon') or m.get('tel') or '').strip() == tel) or not lakcim
+            ):
+                mod = False
+                for k_u, v_u in [('irsz', irsz), ('varos', varos), ('utca', utca), ('cim', lakcim), ('telefon', tel), ('tel', tel), ('email', email), ('adoszam', adoszam), ('kapcsolattarto', kapcs)]:
+                    if v_u and not str(m.get(k_u, '')).strip():
+                        m[k_u] = v_u; mod = True
+                if mod: ugyfelek_ment_lista(sb_l, lista)
+                return
+        lista.append({
+            'id': f'UGY-{datetime.now().strftime("%Y%m%d%H%M%S")}',
+            'nev': nev, 'kapcsolattarto': kapcs, 'irsz': irsz, 'varos': varos, 'utca': utca,
+            'cim': lakcim, 'telefon': tel, 'tel': tel, 'email': email, 'adoszam': adoszam,
+            'megjegyzes': f'Automatikusan mentve ({forras_cimke} - {datetime.now().strftime("%Y.%m.%d.")})'
+        })
+        ugyfelek_ment_lista(sb_l, lista)
+        try: auto_torzs_ugyfel_mentes({'ugyfel': u_adat, 'dok_tipus': forras_cimke})
+        except Exception: pass
+    except Exception:
+        pass
+
 def auto_torzs_ugyfel_mentes(csomag_adat: dict):
     try:
         u = csomag_adat.get("ugyfel", {}) if isinstance(csomag_adat.get("ugyfel"), dict) else {}
@@ -757,3 +795,7 @@ def auto_torzs_ugyfel_mentes(csomag_adat: dict):
             _ab_auto.ugyfel_mentes(nev, lakcim, tel, email, adoszam, ingatlan, megj)
     except Exception:
         pass
+
+
+def kovetkezo_sorszam(sb, elotag='PRO'):
+    return uj_csomag_sorszam(sb, elotag)

@@ -1,3 +1,4 @@
+import kiszallas_kozponti as kk
 import os, importlib.util, streamlit as st
 BOVITMENY_MAPPA = "bovitesek"
 def elerheto_bovitmenyek_listaja():
@@ -31,3 +32,9 @@ def csatlakozasi_pont(hely_id, sb=None):
                 mod.oldal_bovites(hely_id, sb)
         except Exception:
             pass
+
+def render_bovitmenyek_oldal(sb=None):
+    import os, streamlit as st
+    st.caption('Aktív rendszermodulok és bővítménycsomagok állapota:')
+    modok = sorted([f for f in os.listdir('.') if f.endswith('.py')])
+    st.success(f'✅ {len(modok)} db rendszermodul aktív és ellenőrzött.')

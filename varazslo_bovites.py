@@ -1,10 +1,3 @@
-import os
-try:
-    import raktar_felho_szinkron as _rfs_vb
-    if not os.path.exists(os.path.join('Helyi_Adatbazis', 'epuletgepeszet_raktar.db')):
-        _rfs_vb.raktar_le_felhobol()
-except Exception:
-    pass
 import magyar_cim_motor as mcm
 import kiszallas_kozponti as kk
 import os, base64, httpx, streamlit as st
@@ -124,21 +117,24 @@ def nav_es_megjegyzes(pu, oldal_idx, kov_idx, rog_callback=None, kihagy_callback
     st.markdown('---')
     mj_kulcs = f'megj_oldal_{oldal_idx}'
     st_kulcs = f'stat_oldal_{oldal_idx}'
-    pu.setdefault('oldal_megj', {})[mj_kulcs] = st.text_area('📝 Megjegyzés ehhez az oldalhoz (opcionális):', value=pu.get('oldal_megj', {}).get(mj_kulcs, ''), height=70, key=f'ta_{mj_kulcs}')
-    pu.setdefault('oldal_stat', {})[st_kulcs] = st.text_area('🏗️ Statikai / Strukturális észrevétel (opcionális):', value=pu.get('oldal_stat', {}).get(st_kulcs, ''), height=70, key=f'ta_{st_kulcs}')
+    pu.setdefault('oldal_megj', {})[mj_kulcs] = st.text_area('Megjegyzés ehhez az oldalhoz (opcionális):', value=pu.get('oldal_megj', {}).get(mj_kulcs, ''), height=70, key=f'ta_{mj_kulcs}')
+    pu.setdefault('oldal_stat', {})[st_kulcs] = st.text_area('Statikai / Strukturális észrevétel (opcionális):', value=pu.get('oldal_stat', {}).get(st_kulcs, ''), height=70, key=f'ta_{st_kulcs}')
+    if isinstance(pu.get('rogzitett_oldalak'), set):
+        pu['rogzitett_oldalak'] = list(pu['rogzitett_oldalak'])
+    rog_l = pu.setdefault('rogzitett_oldalak', [0, 1, 2, 3, 4])
     c1, c2, c3 = st.columns(3)
-    if c1.button('💾 Rögzítés', type='primary', use_container_width=True, key=f'btn_rog_{oldal_idx}'):
-        pu.setdefault('rogzitett_oldalak', set()).add(oldal_idx)
-        if rog_callback: rog_callback()
-        st.success('✅ Az oldal adatai, kijelölt négyzetei és megjegyzései rögzítve az összesítő dokumentumba!')
+    if c1.button('💾 Oldal mentése / Rögzítés', type='primary', use_container_width=True, key=f'btn_rog_{oldal_idx}'):
+        if oldal_idx not in rog_l: rog_l.append(oldal_idx)
+        if rog_callback and rog_callback() is False: return
+        st.success('✅ Az oldal adatai és megjegyzései rögzítve!')
     if kov_idx is not None:
         if c2.button('➡️ Tovább', use_container_width=True, key=f'btn_tov_{oldal_idx}'):
-            pu.setdefault('rogzitett_oldalak', set()).add(oldal_idx)
-            if rog_callback: rog_callback()
+            if oldal_idx not in rog_l: rog_l.append(oldal_idx)
+            if rog_callback and rog_callback() is False: return
             pu['lepes'] = kov_idx
             st.rerun()
         if c3.button('⏭️ Tovább mentés nélkül', use_container_width=True, key=f'btn_kihagy_{oldal_idx}'):
-            pu.setdefault('rogzitett_oldalak', set()).discard(oldal_idx)
+            if oldal_idx in rog_l: rog_l.remove(oldal_idx)
             if kihagy_callback: kihagy_callback()
             pu['lepes'] = kov_idx
             st.rerun()
@@ -194,20 +190,28 @@ def render_elso_negy_oldal(sb, pu):
         u["tel"] = cb2.text_input("Telefonszám:", value=u.get("tel", ""), key=f"{k_pref}_tel")
         u["email"] = cb3.text_input("E-mail cím:", value=u.get("email", ""), key=f"{k_pref}_email")
         u["adoszam"] = cb4.text_input("Adószám (opcionális):", value=u.get("adoszam", ""), key=f"{k_pref}_ado")
-        kk.munkavegzes_helyszine_mezok(u, "varazslo_bovites_190")
-        uj_irsz = u.get("irsz", "")
-        uj_varos = u.get("varos", "")
-        uj_utca = u.get("utca", "")
+        _mv_kinyert = kk.munkavegzes_helyszine_mezok(u, "varazslo_bovites_190")
+        if _mv_kinyert:
+            pu['munkavegzes_helye'] = _mv_kinyert
+            u['munkavegzes_helye'] = _mv_kinyert
         with st.expander('📋 Kiegészítő Fejléc & Helyszíni adatok (opcionális)', expanded=True):
-            pu['ajanlat_targy'] = st.text_input('Ajánlat tárgya / Műszaki összefoglaló:', value=pu.get('ajanlat_targy', ''), placeholder='pl. Fő szennyvíz-ejtővezeték (DN140 Eternit) alsó szakaszának kiváltása rozsdamentes acélszerkezetre')
+            pu['ajanlat_targy'] = st.text_input('Ajánlat tárgya / Műszaki összefoglaló:', value=pu.get('ajanlat_targy', ''), placeholder='pl. Fő szennyvíz-ejtővezeték (DN140 Eternit) alsó szakaszának kiváltása')
             kh1, kh2, kh3 = st.columns(3)
             pu['kepviselo'] = kh1.text_input('Megrendelő képviselője:', value=pu.get('kepviselo', ''))
             pu['szemle_datum'] = kh2.text_input('Helyszíni szemle dátuma:', value=pu.get('szemle_datum', datetime.now().strftime('%Y.%m.%d.')))
-            pu['munkavegzes_helye'] = kh3.text_input('Munkavégzés pontos helye:', value=pu.get('munkavegzes_helye', ''))
+            _mv_ex = kh3.text_input('Munkavégzés pontos helye (ha eltér):', value=pu.get('munkavegzes_helye', ''))
+            if _mv_ex.strip():
+                pu['munkavegzes_helye'] = _mv_ex.strip()
+                u['munkavegzes_helye'] = _mv_ex.strip()
             pu['ervenyesseg'] = ao.szerkesztheto_valaszto('Ajánlat érvényessége:', 'ervenyesseg', pu.get('ervenyesseg', '15 nap'), 'pu_erv')
         def _ell0():
-            if not u['nev'].strip(): st.error('⚠️ A Megrendelő neve kötelező!')
-        nav_es_megjegyzes(pu, 0, 1 if u['nev'].strip() else None, rog_callback=_ell0)
+            if not u['nev'].strip():
+                st.error('⚠️ A Megrendelő neve kötelező!')
+                return False
+            if hasattr(km, 'auto_torzs_ugyfel_mentes_teljes'):
+                km.auto_torzs_ugyfel_mentes_teljes(u, pu.get('dok_tipus', 'Új Projekt'))
+            return True
+        nav_es_megjegyzes(pu, 0, 1, rog_callback=_ell0)
         return True
     return False
 

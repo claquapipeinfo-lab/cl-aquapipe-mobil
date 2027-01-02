@@ -21,10 +21,6 @@ import rendszer_szerkeszto as rsz
 
 st.set_page_config(page_title="CL-AquaPipe Központi Elérőegység", page_icon="🔧", layout="wide", initial_sidebar_state="collapsed")
 
-import mobil_auto_kapu as _mak
-_aktiv_mobil_auto = _mak.ellenoriz_mobil_auto_kapcsolatot()
-
-
 # === GLOBALIS NAGY KONTRASZT FEHER FELIRATOK (CL-AQUAPIPE) ===
 st.markdown("""
 <style>
@@ -81,7 +77,7 @@ if not st.session_state.intro_lejatszva and os.path.exists(r"C:\CL-AquaPipe_Rend
     </style>""", unsafe_allow_html=True)
     components.html("""
     <style>html, body { margin:0; padding:0; width:90%; height:90%; background:#000; overflow:hidden; }</style>
-    <video id="iv" autoplay playsinline style="position:fixed;top:0;left:0;width:100vw;height:100vh;object-fit:contain;background:#000;">
+    <video id="iv" autoplay muted playsinline style="position:fixed;top:0;left:0;width:100vw;height:100vh;object-fit:contain;background:#000;">
       <source src="/app/static/intro_fullhd.mp4" type="video/mp4">
     </video>
     <script>
@@ -664,22 +660,29 @@ elif st.session_state["aktiv_oldal"] == "uj_projekt":
     elif vb.render_harmadik_negyedik_otodik(pu): pass
     elif pu["lepes"] == 5:
         st.subheader("6. Digitális Aláírás, Nyomdakész PDF & Mentés a Projektek közé")
-        components.html("<div style='border:2px solid #D4AF37;border-radius:10px;background:#FFF;padding:8px;'><canvas id='p_pad' width='500' height='150' style='width:100%;height:150px;touch-action:none;'></canvas><button type='button' onclick=\"var d=document.getElementById('p_pad').toDataURL('image/png');var t=window.parent.document.querySelectorAll('textarea');for(var i=0;i<t.length;i++)if(t[i].getAttribute('aria-label')==='P_AL'){t[i].focus();Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype,'value').set.call(t[i],d);t[i].dispatchEvent(new Event('input',{bubbles:true}));t[i].dispatchEvent(new Event('change',{bubbles:true}));t[i].blur();break;}setTimeout(function(){var bs=window.parent.document.querySelectorAll('button');for(var j=0;j<bs.length;j++)if(bs[j].innerText.includes('Aláírás ráhelyezése')){bs[j].click();break;}},250);\" style='width:100%;padding:10px;background:#0B2545;color:#D4AF37;font-weight:bold;border:none;border-radius:8px;cursor:pointer;'>✍️ Megrendelő aláírásának rögzítése</button></div><script>var c=document.getElementById('p_pad'),x=c.getContext('2d'),r=false;x.lineWidth=3;c.ontouchstart=c.onmousedown=e=>{e.preventDefault();r=true;var b=c.getBoundingClientRect(),t=e.touches?e.touches[0]:e;x.beginPath();x.moveTo((t.clientX-b.left)*(c.width/b.width),(t.clientY-b.top)*(c.height/b.height));};c.ontouchmove=c.onmousemove=e=>{if(!r)return;e.preventDefault();var b=c.getBoundingClientRect(),t=e.touches?e.touches[0]:e;x.lineTo((t.clientX-b.left)*(c.width/b.width),(t.clientY-b.top)*(c.height/b.height));x.stroke();};c.ontouchend=c.onmouseup=()=>r=false;</script>", height=215)
-        st.button("📥 Aláírás ráhelyezése a PDF-re", key="p_al_sync_btn")
-        al_b64 = st.text_area("P_AL", height=1, label_visibility="collapsed")
+        components.html(base64.b64decode("PGRpdiBzdHlsZT0nYm9yZGVyOjJweCBzb2xpZCAjRDRBRjM3O2JvcmRlci1yYWRpdXM6MTBweDtiYWNrZ3JvdW5kOiNGRkY7cGFkZGluZzo4cHg7Jz48Y2FudmFzIGlkPSdwX3BhZCcgd2lkdGg9JzUwMCcgaGVpZ2h0PScxNTAnIHN0eWxlPSd3aWR0aDoxMDAlO2hlaWdodDoxNTBweDt0b3VjaC1hY3Rpb246bm9uZTtjdXJzb3I6Y3Jvc3NoYWlyOyc+PC9jYW52YXM+PGRpdiBzdHlsZT0nZGlzcGxheTpmbGV4O2dhcDo4cHg7bWFyZ2luLXRvcDo2cHg7Jz48YnV0dG9uIHR5cGU9J2J1dHRvbicgb25jbGljaz0idmFyIGM9ZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ3BfcGFkJyk7Yy5nZXRDb250ZXh0KCcyZCcpLmNsZWFyUmVjdCgwLDAsYy53aWR0aCxjLmhlaWdodCk7IiBzdHlsZT0nZmxleDoxO3BhZGRpbmc6MTBweDtiYWNrZ3JvdW5kOiM0NTVBNjQ7Y29sb3I6I0ZGRjtmb250LXdlaWdodDpib2xkO2JvcmRlcjpub25lO2JvcmRlci1yYWRpdXM6OHB4O2N1cnNvcjpwb2ludGVyOyc+VMO2cmzDqXM8L2J1dHRvbj48YnV0dG9uIHR5cGU9J2J1dHRvbicgb25jbGljaz0idmFyIGQ9ZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ3BfcGFkJykudG9EYXRhVVJMKCdpbWFnZS9wbmcnKTt2YXIgZG9jcz1bZG9jdW1lbnRdO3RyeXtpZih3aW5kb3cucGFyZW50JiZ3aW5kb3cucGFyZW50LmRvY3VtZW50KWRvY3MucHVzaCh3aW5kb3cucGFyZW50LmRvY3VtZW50KTt9Y2F0Y2goZSl7fXRyeXtpZih3aW5kb3cudG9wJiZ3aW5kb3cudG9wLmRvY3VtZW50KWRvY3MucHVzaCh3aW5kb3cudG9wLmRvY3VtZW50KTt9Y2F0Y2goZSl7fWZvcih2YXIgaz0wO2s8ZG9jcy5sZW5ndGg7aysrKXt2YXIgdD1kb2NzW2tdLnF1ZXJ5U2VsZWN0b3JBbGwoJ3RleHRhcmVhJyk7Zm9yKHZhciBpPTA7aTx0Lmxlbmd0aDtpKyspe2lmKHRbaV0uZ2V0QXR0cmlidXRlKCdhcmlhLWxhYmVsJyk9PT0nUF9BTCd8fCh0W2ldLnBsYWNlaG9sZGVyJiZ0W2ldLnBsYWNlaG9sZGVyLmluZGV4T2YoJ1BfQUwnKSE9PS0xKSl7dFtpXS5mb2N1cygpO09iamVjdC5nZXRPd25Qcm9wZXJ0eURlc2NyaXB0b3Iod2luZG93LkhUTUxUZXh0QXJlYUVsZW1lbnQucHJvdG90eXBlLCd2YWx1ZScpLnNldC5jYWxsKHRbaV0sZCk7dFtpXS5kaXNwYXRjaEV2ZW50KG5ldyBFdmVudCgnaW5wdXQnLHtidWJibGVzOnRydWV9KSk7dFtpXS5kaXNwYXRjaEV2ZW50KG5ldyBFdmVudCgnY2hhbmdlJyx7YnViYmxlczp0cnVlfSkpO3RbaV0uYmx1cigpO319dmFyIGJzPWRvY3Nba10ucXVlcnlTZWxlY3RvckFsbCgnYnV0dG9uJyk7Zm9yKHZhciBqPTA7ajxicy5sZW5ndGg7aisrKXtpZihic1tqXS5pbm5lclRleHQmJmJzW2pdLmlubmVyVGV4dC5pbmRleE9mKCdBbMOhw61yw6FzIHLDoWhlbHllesOpc2UnKSE9PS0xKXtzZXRUaW1lb3V0KChmdW5jdGlvbihiKXtyZXR1cm4gZnVuY3Rpb24oKXtiLmNsaWNrKCk7fTt9KShic1tqXSksMTgwKTt9fX0iIHN0eWxlPSdmbGV4OjI7cGFkZGluZzoxMHB4O2JhY2tncm91bmQ6IzBCMjU0NTtjb2xvcjojRDRBRjM3O2ZvbnQtd2VpZ2h0OmJvbGQ7Ym9yZGVyOm5vbmU7Ym9yZGVyLXJhZGl1czo4cHg7Y3Vyc29yOnBvaW50ZXI7Jz5NZWdyZW5kZWzFkSBhbMOhw61yw6Fzw6FuYWsgcsO2Z3rDrXTDqXNlPC9idXR0b24+PC9kaXY+PC9kaXY+PHNjcmlwdD52YXIgYz1kb2N1bWVudC5nZXRFbGVtZW50QnlJZCgncF9wYWQnKSx4PWMuZ2V0Q29udGV4dCgnMmQnKSxyPWZhbHNlO3gubGluZVdpZHRoPTM7eC5saW5lQ2FwPSdyb3VuZCc7eC5zdHJva2VTdHlsZT0nIzBCMjU0NSc7Yy5vbnRvdWNoc3RhcnQ9Yy5vbm1vdXNlZG93bj1lPT57ZS5wcmV2ZW50RGVmYXVsdCgpO3I9dHJ1ZTt2YXIgYj1jLmdldEJvdW5kaW5nQ2xpZW50UmVjdCgpLHQ9ZS50b3VjaGVzP2UudG91Y2hlc1swXTplO3guYmVnaW5QYXRoKCk7eC5tb3ZlVG8oKHQuY2xpZW50WC1iLmxlZnQpKihjLndpZHRoL2Iud2lkdGgpLCh0LmNsaWVudFktYi50b3ApKihjLmhlaWdodC9iLmhlaWdodCkpO307Yy5vbnRvdWNobW92ZT1jLm9ubW91c2Vtb3ZlPWU9PntpZighcilyZXR1cm47ZS5wcmV2ZW50RGVmYXVsdCgpO3ZhciBiPWMuZ2V0Qm91bmRpbmdDbGllbnRSZWN0KCksdD1lLnRvdWNoZXM/ZS50b3VjaGVzWzBdOmU7eC5saW5lVG8oKHQuY2xpZW50WC1iLmxlZnQpKihjLndpZHRoL2Iud2lkdGgpLCh0LmNsaWVudFktYi50b3ApKihjLmhlaWdodC9iLmhlaWdodCkpO3guc3Ryb2tlKCk7fTtjLm9udG91Y2hlbmQ9Yy5vbm1vdXNldXA9KCk9PnI9ZmFsc2U7PC9zY3JpcHQ+").decode("utf-8"), height=225)
+        st.button("📡 Aláírás ráhelyezése a PDF-re", key="p_al_sync_btn")
+        al_b64 = st.text_area("P_AL", height=68, placeholder="P_AL_DATA", label_visibility="collapsed")
         if al_b64 and al_b64.startswith("data:image/png;base64,") and st.session_state.get("p_utolso_al") != al_b64:
             open("ugyfel_alairas_akt.png", "wb").write(base64.b64decode(al_b64.split(",")[1]))
             st.session_state["p_utolso_al"] = al_b64
             st.rerun()
+        up_p_al = st.file_uploader("Vagy aláíráskép feltöltése (PNG/JPG):", type=["png", "jpg", "jpeg"], key="p_al_up_file")
+        if up_p_al and st.button("💾 Feltöltött aláírás ráhelyezése", key="p_al_up_btn"):
+            open("ugyfel_alairas_akt.png", "wb").write(up_p_al.getvalue())
+            st.rerun()
         if os.path.exists("ugyfel_alairas_akt.png"):
-            ac1, ac2 = st.columns([3, 1])
+            ac1, ac2, ac3 = st.columns([2.2, 1.3, 1])
             ac1.success("✅ Megrendelő aláírása rögzítve és ráhelyezve a dokumentumra!")
-            if ac2.button("🗑️ Aláírás törlése", key="p_al_del"):
+            ac2.image("ugyfel_alairas_akt.png", width=160)
+            if ac3.button("🗑️ Aláírás törlése", key="p_al_del"):
                 os.remove("ugyfel_alairas_akt.png")
                 st.session_state["p_utolso_al"] = ""
                 st.rerun()
 
         u = pu["ugyfel"]
+        if hasattr(km, "auto_torzs_ugyfel_mentes_teljes"):
+            km.auto_torzs_ugyfel_mentes_teljes(u, pu.get("dok_tipus", "Új Projekt"))
         prof_snap = json.loads(json.dumps(st.session_state["profil"]))
         ssz_elo = pu.get("elozetes_ssz") or km.uj_csomag_sorszam(sb, "PROJEKT")
         pu["elozetes_ssz"] = ssz_elo
@@ -688,11 +691,18 @@ elif st.session_state["aktiv_oldal"] == "uj_projekt":
         cs_adat = vb.osszeallit_cs_adat(pu, u, prof_snap, ssz_elo, ma_str, veg)
         import dokumentumok as dok
         pdf_bytes = dok.general_hivatalos_dokumentum(cs_adat).getvalue()
-        if st.button("👁️ PDF Előnézet megtekintése"):
-            doc_v = fitz.open(stream=pdf_bytes, filetype="pdf")
-            for pi in range(len(doc_v)):
-                st.image(doc_v.load_page(pi).get_pixmap(dpi=190).tobytes("png"), width=720)
-            doc_v.close()
+        if st.button("👁️ PDF Előnézet megtekintése (Oldalkép)", key="p_pdf_prev_btn", use_container_width=True):
+            st.session_state["p_pdf_prev_aktiv"] = not st.session_state.get("p_pdf_prev_aktiv", False)
+        if st.session_state.get("p_pdf_prev_aktiv"):
+            try:
+                import fitz as _fz_p
+                doc_v = _fz_p.open(stream=pdf_bytes, filetype="pdf")
+                st.info(f"📄 Elkészült dokumentum oldalképei ({len(doc_v)} oldal):")
+                for pi in range(len(doc_v)):
+                    st.image(doc_v.load_page(pi).get_pixmap(dpi=170).tobytes("png"), caption=f"{pi+1}. oldal", use_container_width=True)
+                doc_v.close()
+            except Exception as _ep:
+                st.error(f"Oldalkép megjelenítési hiba: {_ep}")
 
         if st.button("💾 PROJEKT CSOMAG MENTÉSE A FELHŐBE", type="primary", use_container_width=True):
             def _proj_up(utv, adat_b, mime_t):
@@ -816,23 +826,22 @@ elif st.session_state["aktiv_oldal"] == "sos_munka":
     if sbov.render_sos_lepesek_1_4(su, sb, km): pass
     elif su["lepes"] == 4:
         st.subheader("5. Digitális Aláírás, Nyomdakész PDF & Mentés az SOS Munkák közé")
-        components.html("<div style='border:2px solid #D4AF37;border-radius:10px;background:#FFF;padding:8px;'><canvas id='s_pad' width='500' height='150' style='width:100%;height:150px;touch-action:none;'></canvas><button type='button' onclick=\"var d=document.getElementById('s_pad').toDataURL('image/png');var t=window.parent.document.querySelectorAll('textarea');for(var i=0;i<t.length;i++)if(t[i].getAttribute('aria-label')==='S_AL'){t[i].focus();Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype,'value').set.call(t[i],d);t[i].dispatchEvent(new Event('input',{bubbles:true}));t[i].dispatchEvent(new Event('change',{bubbles:true}));t[i].blur();break;}setTimeout(function(){var bs=window.parent.document.querySelectorAll('button');for(var j=0;j<bs.length;j++)if(bs[j].innerText.includes('Aláírás ráhelyezése')){bs[j].click();break;}},250);\" style='width:100%;padding:10px;background:#0B2545;color:#D4AF37;font-weight:bold;border:none;border-radius:8px;cursor:pointer;'>✍️ Megrendelő aláírásának rögzítése</button></div><script>var c=document.getElementById('s_pad'),x=c.getContext('2d'),r=false;x.lineWidth=3;c.ontouchstart=c.onmousedown=e=>{e.preventDefault();r=true;var b=c.getBoundingClientRect(),t=e.touches?e.touches[0]:e;x.beginPath();x.moveTo((t.clientX-b.left)*(c.width/b.width),(t.clientY-b.top)*(c.height/b.height));};c.ontouchmove=c.onmousemove=e=>{if(!r)return;e.preventDefault();var b=c.getBoundingClientRect(),t=e.touches?e.touches[0]:e;x.lineTo((t.clientX-b.left)*(c.width/b.width),(t.clientY-b.top)*(c.height/b.height));x.stroke();};c.ontouchend=c.onmouseup=()=>r=false;</script>", height=215)
-        st.button("📥 Aláírás ráhelyezése a PDF-re", key="s_al_sync_btn")
-        al_b64 = st.text_area("S_AL", height=1, label_visibility="collapsed")
+        components.html(base64.b64decode("PGRpdiBzdHlsZT0nYm9yZGVyOjJweCBzb2xpZCAjRDRBRjM3O2JvcmRlci1yYWRpdXM6MTBweDtiYWNrZ3JvdW5kOiNGRkY7cGFkZGluZzo4cHg7Jz48Y2FudmFzIGlkPSdzX3BhZCcgd2lkdGg9JzUwMCcgaGVpZ2h0PScxNTAnIHN0eWxlPSd3aWR0aDoxMDAlO2hlaWdodDoxNTBweDt0b3VjaC1hY3Rpb246bm9uZTtjdXJzb3I6Y3Jvc3NoYWlyOyc+PC9jYW52YXM+PGRpdiBzdHlsZT0nZGlzcGxheTpmbGV4O2dhcDo4cHg7bWFyZ2luLXRvcDo2cHg7Jz48YnV0dG9uIHR5cGU9J2J1dHRvbicgb25jbGljaz0idmFyIGM9ZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ3NfcGFkJyk7Yy5nZXRDb250ZXh0KCcyZCcpLmNsZWFyUmVjdCgwLDAsYy53aWR0aCxjLmhlaWdodCk7IiBzdHlsZT0nZmxleDoxO3BhZGRpbmc6MTBweDtiYWNrZ3JvdW5kOiM0NTVBNjQ7Y29sb3I6I0ZGRjtmb250LXdlaWdodDpib2xkO2JvcmRlcjpub25lO2JvcmRlci1yYWRpdXM6OHB4O2N1cnNvcjpwb2ludGVyOyc+VMO2cmzDqXM8L2J1dHRvbj48YnV0dG9uIHR5cGU9J2J1dHRvbicgb25jbGljaz0idmFyIGQ9ZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ3NfcGFkJykudG9EYXRhVVJMKCdpbWFnZS9wbmcnKTt2YXIgZG9jcz1bZG9jdW1lbnRdO3RyeXtpZih3aW5kb3cucGFyZW50JiZ3aW5kb3cucGFyZW50LmRvY3VtZW50KWRvY3MucHVzaCh3aW5kb3cucGFyZW50LmRvY3VtZW50KTt9Y2F0Y2goZSl7fXRyeXtpZih3aW5kb3cudG9wJiZ3aW5kb3cudG9wLmRvY3VtZW50KWRvY3MucHVzaCh3aW5kb3cudG9wLmRvY3VtZW50KTt9Y2F0Y2goZSl7fWZvcih2YXIgaz0wO2s8ZG9jcy5sZW5ndGg7aysrKXt2YXIgdD1kb2NzW2tdLnF1ZXJ5U2VsZWN0b3JBbGwoJ3RleHRhcmVhJyk7Zm9yKHZhciBpPTA7aTx0Lmxlbmd0aDtpKyspe2lmKHRbaV0uZ2V0QXR0cmlidXRlKCdhcmlhLWxhYmVsJyk9PT0nU19BTCd8fCh0W2ldLnBsYWNlaG9sZGVyJiZ0W2ldLnBsYWNlaG9sZGVyLmluZGV4T2YoJ1NfQUwnKSE9PS0xKSl7dFtpXS5mb2N1cygpO09iamVjdC5nZXRPd25Qcm9wZXJ0eURlc2NyaXB0b3Iod2luZG93LkhUTUxUZXh0QXJlYUVsZW1lbnQucHJvdG90eXBlLCd2YWx1ZScpLnNldC5jYWxsKHRbaV0sZCk7dFtpXS5kaXNwYXRjaEV2ZW50KG5ldyBFdmVudCgnaW5wdXQnLHtidWJibGVzOnRydWV9KSk7dFtpXS5kaXNwYXRjaEV2ZW50KG5ldyBFdmVudCgnY2hhbmdlJyx7YnViYmxlczp0cnVlfSkpO3RbaV0uYmx1cigpO319dmFyIGJzPWRvY3Nba10ucXVlcnlTZWxlY3RvckFsbCgnYnV0dG9uJyk7Zm9yKHZhciBqPTA7ajxicy5sZW5ndGg7aisrKXtpZihic1tqXS5pbm5lclRleHQmJmJzW2pdLmlubmVyVGV4dC5pbmRleE9mKCdBbMOhw61yw6FzIHLDoWhlbHllesOpc2UnKSE9PS0xKXtzZXRUaW1lb3V0KChmdW5jdGlvbihiKXtyZXR1cm4gZnVuY3Rpb24oKXtiLmNsaWNrKCk7fTt9KShic1tqXSksMTgwKTt9fX0iIHN0eWxlPSdmbGV4OjI7cGFkZGluZzoxMHB4O2JhY2tncm91bmQ6IzBCMjU0NTtjb2xvcjojRDRBRjM3O2ZvbnQtd2VpZ2h0OmJvbGQ7Ym9yZGVyOm5vbmU7Ym9yZGVyLXJhZGl1czo4cHg7Y3Vyc29yOnBvaW50ZXI7Jz5NZWdyZW5kZWzFkSBhbMOhw61yw6Fzw6FuYWsgcsO2Z3rDrXTDqXNlPC9idXR0b24+PC9kaXY+PC9kaXY+PHNjcmlwdD52YXIgYz1kb2N1bWVudC5nZXRFbGVtZW50QnlJZCgnc19wYWQnKSx4PWMuZ2V0Q29udGV4dCgnMmQnKSxyPWZhbHNlO3gubGluZVdpZHRoPTM7eC5saW5lQ2FwPSdyb3VuZCc7eC5zdHJva2VTdHlsZT0nIzBCMjU0NSc7Yy5vbnRvdWNoc3RhcnQ9Yy5vbm1vdXNlZG93bj1lPT57ZS5wcmV2ZW50RGVmYXVsdCgpO3I9dHJ1ZTt2YXIgYj1jLmdldEJvdW5kaW5nQ2xpZW50UmVjdCgpLHQ9ZS50b3VjaGVzP2UudG91Y2hlc1swXTplO3guYmVnaW5QYXRoKCk7eC5tb3ZlVG8oKHQuY2xpZW50WC1iLmxlZnQpKihjLndpZHRoL2Iud2lkdGgpLCh0LmNsaWVudFktYi50b3ApKihjLmhlaWdodC9iLmhlaWdodCkpO307Yy5vbnRvdWNobW92ZT1jLm9ubW91c2Vtb3ZlPWU9PntpZighcilyZXR1cm47ZS5wcmV2ZW50RGVmYXVsdCgpO3ZhciBiPWMuZ2V0Qm91bmRpbmdDbGllbnRSZWN0KCksdD1lLnRvdWNoZXM/ZS50b3VjaGVzWzBdOmU7eC5saW5lVG8oKHQuY2xpZW50WC1iLmxlZnQpKihjLndpZHRoL2Iud2lkdGgpLCh0LmNsaWVudFktYi50b3ApKihjLmhlaWdodC9iLmhlaWdodCkpO3guc3Ryb2tlKCk7fTtjLm9udG91Y2hlbmQ9Yy5vbm1vdXNldXA9KCk9PnI9ZmFsc2U7PC9zY3JpcHQ+").decode("utf-8"), height=225)
+        st.button("📡 Aláírás ráhelyezése a PDF-re", key="s_al_sync_btn")
+        al_b64 = st.text_area("S_AL", height=68, placeholder="S_AL_DATA", label_visibility="collapsed")
         if al_b64 and al_b64.startswith("data:image/png;base64,") and st.session_state.get("s_utolso_al") != al_b64:
-            open("ugyfel_alairas_akt.png", "wb").write(base64.b64decode(al_b64.split(",")[1]))
-            st.session_state["s_utolso_al"] = al_b64
-            st.rerun()
+            open("ugyfel_alairas_akt.png", "wb").write(base64.b64decode(al_b64.split(",")[1])); st.session_state["s_utolso_al"] = al_b64; st.rerun()
+        up_s_al = st.file_uploader("Vagy aláíráskép feltöltése (PNG/JPG):", type=["png", "jpg", "jpeg"], key="s_al_up_file")
+        if up_s_al and st.button("💾 Feltöltött aláírás ráhelyezése", key="s_al_up_btn"):
+            open("ugyfel_alairas_akt.png", "wb").write(up_s_al.getvalue()); st.rerun()
         if os.path.exists("ugyfel_alairas_akt.png"):
-            ac1, ac2 = st.columns([3, 1])
-            ac1.success("✅ Megrendelő aláírása rögzítve és ráhelyezve a dokumentumra!")
-            if ac2.button("🗑️ Aláírás törlése", key="s_al_del"):
-                os.remove("ugyfel_alairas_akt.png")
-                st.session_state["s_utolso_al"] = ""
-                st.rerun()
-
+            ac1, ac2, ac3 = st.columns([2.2, 1.3, 1])
+            ac1.success("✅ Megrendelő aláírása rögzítve!")
+            ac2.image("ugyfel_alairas_akt.png", width=160)
+            if ac3.button("🗑️ Aláírás törlése", key="s_al_del"): os.remove("ugyfel_alairas_akt.png"); st.session_state["s_utolso_al"] = ""; st.rerun()
         prof_snap = dict(st.session_state["profil"])
         u = su["ugyfel"]
+        if hasattr(km, "auto_torzs_ugyfel_mentes_teljes"): km.auto_torzs_ugyfel_mentes_teljes(u, "SOS Munkalap")
         ssz_elo = su.get("elozetes_ssz") or km.uj_csomag_sorszam(sb, "SOS")
         su["elozetes_ssz"] = ssz_elo
         ma_str = datetime.now().strftime("%Y.%m.%d.")
@@ -840,10 +849,14 @@ elif st.session_state["aktiv_oldal"] == "sos_munka":
         veg = km.szam_tisztit(cs_adat.get("vegosszeg", 0))
         pdf_bytes = dok.general_hivatalos_dokumentum(cs_adat).getvalue()
         if st.button("👁️ PDF Előnézet megtekintése (Oldalkép)", use_container_width=True, key="sos_prev_btn"):
-            doc_v = fitz.open(stream=pdf_bytes, filetype="pdf")
-            for pi in range(len(doc_v)):
-                st.image(doc_v.load_page(pi).get_pixmap(dpi=190).tobytes("png"), width=720)
-            doc_v.close()
+            st.session_state["sos_pdf_prev_aktiv"] = not st.session_state.get("sos_pdf_prev_aktiv", False)
+        if st.session_state.get("sos_pdf_prev_aktiv"):
+            try:
+                import fitz as _fz_sos
+                doc_v = _fz_sos.open(stream=pdf_bytes, filetype="pdf")
+                for pi in range(len(doc_v)): st.image(doc_v.load_page(pi).get_pixmap(dpi=170).tobytes("png"), caption=f"{pi+1}. oldal", use_container_width=True)
+                doc_v.close()
+            except Exception as _esos: st.error(f"Oldalkép hiba: {_esos}")
 
         import time as _t
         import urllib.request as _ur
@@ -1025,6 +1038,9 @@ elif st.session_state["aktiv_oldal"] == "mentett_dok":
                             u["varos"] = v
                     u["varos"] = ca2.text_input("Város:", value=u["varos"], key=f"{k_pref}_varos")
                     _ujp_munkavegzes_cel = kk.munkavegzes_helyszine_mezok(u, "uj_projekt")
+                    if _ujp_munkavegzes_cel:
+                        pmv["munkavegzes_helye"] = _ujp_munkavegzes_cel
+                        u["munkavegzes_helye"] = _ujp_munkavegzes_cel
                     cb1, cb2, cb3 = st.columns(3)
                     u["tel"] = cb1.text_input("Telefonszám:", value=u["tel"], key=f"{k_pref}_tel")
                     u["email"] = cb2.text_input("E-mail cím:", value=u["email"], key=f"{k_pref}_email")
@@ -1135,13 +1151,17 @@ elif st.session_state["aktiv_oldal"] == "mentett_dok":
                 elif pmv["lepes"] == 3:
                     st.subheader("4. Előtte Fotódokumentáció (Munkakezdés előtti állapot)")
                     fg1, fg2 = st.columns(2)
-                    with fg1:
-                        if "pm_up_idx" not in st.session_state: st.session_state["pm_up_idx"] = 0
-                        pm_fel = st.file_uploader("📁 Képek választása a galériából / fájlból", type=["jpg", "jpeg", "png", "webp"], accept_multiple_files=True, key=f"pmup_{st.session_state['pm_up_idx']}")
-                        if pm_fel:
-                            for uf in pm_fel:
-                                pmv["fotok_elotte"].append({"nev": os.path.splitext(uf.name)[0], "bytes": uf.getvalue()})
-                            st.session_state["pm_up_idx"] += 1
+                    if fg1.button("📁 Képek feltöltése az eszközről", type="primary", use_container_width=True, key="pm_up_btn"):
+                        import tkinter as tk
+                        from tkinter import filedialog
+                        root_tk = tk.Tk()
+                        root_tk.withdraw()
+                        root_tk.wm_attributes("-topmost", 1)
+                        fajlok = filedialog.askopenfilenames(title="Válassz képeket", filetypes=[("Képfájlok", "*.jpg *.jpeg *.png *.webp")])
+                        root_tk.destroy()
+                        for utv in fajlok:
+                            pmv["fotok_elotte"].append({"nev": os.path.splitext(os.path.basename(utv))[0], "bytes": open(utv, "rb").read()})
+                        if fajlok:
                             st.rerun()
 
                     if fg2.button("📸 Kamera megnyitása / Fotó készítése", use_container_width=True, key="pm_cam_btn"):
@@ -1170,22 +1190,21 @@ elif st.session_state["aktiv_oldal"] == "mentett_dok":
 
                 elif pmv["lepes"] == 4:
                     st.subheader("5. Digitális Aláírás, Nyomdakész PDF & Mentés a Dossziéba")
-                    components.html("<div style='border:2px solid #D4AF37;border-radius:10px;background:#FFF;padding:8px;'><canvas id='pm_pad' width='500' height='150' style='width:100%;height:150px;touch-action:none;'></canvas><button type='button' onclick=\"var d=document.getElementById('pm_pad').toDataURL('image/png');var t=window.parent.document.querySelectorAll('textarea');for(var i=0;i<t.length;i++)if(t[i].getAttribute('aria-label')==='PM_AL'){t[i].focus();Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype,'value').set.call(t[i],d);t[i].dispatchEvent(new Event('input',{bubbles:true}));t[i].dispatchEvent(new Event('change',{bubbles:true}));t[i].blur();break;}setTimeout(function(){var bs=window.parent.document.querySelectorAll('button');for(var j=0;j<bs.length;j++)if(bs[j].innerText.includes('Aláírás ráhelyezése')){bs[j].click();break;}},250);\" style='width:100%;padding:10px;background:#0B2545;color:#D4AF37;font-weight:bold;border:none;border-radius:8px;cursor:pointer;'>✍️ Megrendelő aláírásának rögzítése</button></div><script>var c=document.getElementById('pm_pad'),x=c.getContext('2d'),r=false;x.lineWidth=3;c.ontouchstart=c.onmousedown=e=>{e.preventDefault();r=true;var b=c.getBoundingClientRect(),t=e.touches?e.touches[0]:e;x.beginPath();x.moveTo((t.clientX-b.left)*(c.width/b.width),(t.clientY-b.top)*(c.height/b.height));};c.ontouchmove=c.onmousemove=e=>{if(!r)return;e.preventDefault();var b=c.getBoundingClientRect(),t=e.touches?e.touches[0]:e;x.lineTo((t.clientX-b.left)*(c.width/b.width),(t.clientY-b.top)*(c.height/b.height));x.stroke();};c.ontouchend=c.onmouseup=()=>r=false;</script>", height=215)
-                    st.button("📥 Aláírás ráhelyezése a PDF-re", key="pm_al_sync_btn")
-                    al_b64 = st.text_area("PM_AL", height=1, label_visibility="collapsed")
-                    if al_b64 and al_b64.startswith("data:image/png;base64,") and st.session_state.get("p_utolso_al") != al_b64:
-                        open("ugyfel_alairas_akt.png", "wb").write(base64.b64decode(al_b64.split(",")[1]))
-                        st.session_state["pm_utolso_al"] = al_b64
-                        st.rerun()
+                    components.html(base64.b64decode("PGRpdiBzdHlsZT0nYm9yZGVyOjJweCBzb2xpZCAjRDRBRjM3O2JvcmRlci1yYWRpdXM6MTBweDtiYWNrZ3JvdW5kOiNGRkY7cGFkZGluZzo4cHg7Jz48Y2FudmFzIGlkPSdwbV9wYWQnIHdpZHRoPSc1MDAnIGhlaWdodD0nMTUwJyBzdHlsZT0nd2lkdGg6MTAwJTtoZWlnaHQ6MTUwcHg7dG91Y2gtYWN0aW9uOm5vbmU7Y3Vyc29yOmNyb3NzaGFpcjsnPjwvY2FudmFzPjxkaXYgc3R5bGU9J2Rpc3BsYXk6ZmxleDtnYXA6OHB4O21hcmdpbi10b3A6NnB4Oyc+PGJ1dHRvbiB0eXBlPSdidXR0b24nIG9uY2xpY2s9InZhciBjPWRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCdwbV9wYWQnKTtjLmdldENvbnRleHQoJzJkJykuY2xlYXJSZWN0KDAsMCxjLndpZHRoLGMuaGVpZ2h0KTsiIHN0eWxlPSdmbGV4OjE7cGFkZGluZzoxMHB4O2JhY2tncm91bmQ6IzQ1NUE2NDtjb2xvcjojRkZGO2ZvbnQtd2VpZ2h0OmJvbGQ7Ym9yZGVyOm5vbmU7Ym9yZGVyLXJhZGl1czo4cHg7Y3Vyc29yOnBvaW50ZXI7Jz5Uw7ZybMOpczwvYnV0dG9uPjxidXR0b24gdHlwZT0nYnV0dG9uJyBvbmNsaWNrPSJ2YXIgZD1kb2N1bWVudC5nZXRFbGVtZW50QnlJZCgncG1fcGFkJykudG9EYXRhVVJMKCdpbWFnZS9wbmcnKTt2YXIgZG9jcz1bZG9jdW1lbnRdO3RyeXtpZih3aW5kb3cucGFyZW50JiZ3aW5kb3cucGFyZW50LmRvY3VtZW50KWRvY3MucHVzaCh3aW5kb3cucGFyZW50LmRvY3VtZW50KTt9Y2F0Y2goZSl7fXRyeXtpZih3aW5kb3cudG9wJiZ3aW5kb3cudG9wLmRvY3VtZW50KWRvY3MucHVzaCh3aW5kb3cudG9wLmRvY3VtZW50KTt9Y2F0Y2goZSl7fWZvcih2YXIgaz0wO2s8ZG9jcy5sZW5ndGg7aysrKXt2YXIgdD1kb2NzW2tdLnF1ZXJ5U2VsZWN0b3JBbGwoJ3RleHRhcmVhJyk7Zm9yKHZhciBpPTA7aTx0Lmxlbmd0aDtpKyspe2lmKHRbaV0uZ2V0QXR0cmlidXRlKCdhcmlhLWxhYmVsJyk9PT0nUE1fQUwnfHwodFtpXS5wbGFjZWhvbGRlciYmdFtpXS5wbGFjZWhvbGRlci5pbmRleE9mKCdQTV9BTCcpIT09LTEpKXt0W2ldLmZvY3VzKCk7T2JqZWN0LmdldE93blByb3BlcnR5RGVzY3JpcHRvcih3aW5kb3cuSFRNTFRleHRBcmVhRWxlbWVudC5wcm90b3R5cGUsJ3ZhbHVlJykuc2V0LmNhbGwodFtpXSxkKTt0W2ldLmRpc3BhdGNoRXZlbnQobmV3IEV2ZW50KCdpbnB1dCcse2J1YmJsZXM6dHJ1ZX0pKTt0W2ldLmRpc3BhdGNoRXZlbnQobmV3IEV2ZW50KCdjaGFuZ2UnLHtidWJibGVzOnRydWV9KSk7dFtpXS5ibHVyKCk7fX12YXIgYnM9ZG9jc1trXS5xdWVyeVNlbGVjdG9yQWxsKCdidXR0b24nKTtmb3IodmFyIGo9MDtqPGJzLmxlbmd0aDtqKyspe2lmKGJzW2pdLmlubmVyVGV4dCYmYnNbal0uaW5uZXJUZXh0LmluZGV4T2YoJ0Fsw6HDrXLDoXMgcsOhaGVseWV6w6lzZScpIT09LTEpe3NldFRpbWVvdXQoKGZ1bmN0aW9uKGIpe3JldHVybiBmdW5jdGlvbigpe2IuY2xpY2soKTt9O30pKGJzW2pdKSwxODApO319fSIgc3R5bGU9J2ZsZXg6MjtwYWRkaW5nOjEwcHg7YmFja2dyb3VuZDojMEIyNTQ1O2NvbG9yOiNENEFGMzc7Zm9udC13ZWlnaHQ6Ym9sZDtib3JkZXI6bm9uZTtib3JkZXItcmFkaXVzOjhweDtjdXJzb3I6cG9pbnRlcjsnPk1lZ3JlbmRlbMWRIGFsw6HDrXLDoXPDoW5hayByw7ZnesOtdMOpc2U8L2J1dHRvbj48L2Rpdj48L2Rpdj48c2NyaXB0PnZhciBjPWRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCdwbV9wYWQnKSx4PWMuZ2V0Q29udGV4dCgnMmQnKSxyPWZhbHNlO3gubGluZVdpZHRoPTM7eC5saW5lQ2FwPSdyb3VuZCc7eC5zdHJva2VTdHlsZT0nIzBCMjU0NSc7Yy5vbnRvdWNoc3RhcnQ9Yy5vbm1vdXNlZG93bj1lPT57ZS5wcmV2ZW50RGVmYXVsdCgpO3I9dHJ1ZTt2YXIgYj1jLmdldEJvdW5kaW5nQ2xpZW50UmVjdCgpLHQ9ZS50b3VjaGVzP2UudG91Y2hlc1swXTplO3guYmVnaW5QYXRoKCk7eC5tb3ZlVG8oKHQuY2xpZW50WC1iLmxlZnQpKihjLndpZHRoL2Iud2lkdGgpLCh0LmNsaWVudFktYi50b3ApKihjLmhlaWdodC9iLmhlaWdodCkpO307Yy5vbnRvdWNobW92ZT1jLm9ubW91c2Vtb3ZlPWU9PntpZighcilyZXR1cm47ZS5wcmV2ZW50RGVmYXVsdCgpO3ZhciBiPWMuZ2V0Qm91bmRpbmdDbGllbnRSZWN0KCksdD1lLnRvdWNoZXM/ZS50b3VjaGVzWzBdOmU7eC5saW5lVG8oKHQuY2xpZW50WC1iLmxlZnQpKihjLndpZHRoL2Iud2lkdGgpLCh0LmNsaWVudFktYi50b3ApKihjLmhlaWdodC9iLmhlaWdodCkpO3guc3Ryb2tlKCk7fTtjLm9udG91Y2hlbmQ9Yy5vbm1vdXNldXA9KCk9PnI9ZmFsc2U7PC9zY3JpcHQ+").decode("utf-8"), height=225)
+                    st.button("📡 Aláírás ráhelyezése a PDF-re", key="pm_al_sync_btn")
+                    al_b64 = st.text_area("PM_AL", height=68, placeholder="PM_AL_DATA", label_visibility="collapsed")
+                    if al_b64 and al_b64.startswith("data:image/png;base64,") and st.session_state.get("pm_utolso_al") != al_b64:
+                        open("ugyfel_alairas_akt.png", "wb").write(base64.b64decode(al_b64.split(",")[1])); st.session_state["pm_utolso_al"] = al_b64; st.rerun()
+                    up_pm_al = st.file_uploader("Vagy aláíráskép feltöltése (PNG/JPG):", type=["png", "jpg", "jpeg"], key="pm_al_up_file")
+                    if up_pm_al and st.button("💾 Feltöltött aláírás ráhelyezése", key="pm_al_up_btn"):
+                        open("ugyfel_alairas_akt.png", "wb").write(up_pm_al.getvalue()); st.rerun()
                     if os.path.exists("ugyfel_alairas_akt.png"):
-                        ac1, ac2 = st.columns([3, 1])
-                        ac1.success("✅ Megrendelő aláírása rögzítve és ráhelyezve a dokumentumra!")
-                        if ac2.button("🗑️ Aláírás törlése", key="pm_al_del"):
-                            os.remove("ugyfel_alairas_akt.png")
-                            st.session_state["pm_utolso_al"] = ""
-                            st.rerun()
-
+                        ac1, ac2, ac3 = st.columns([2.2, 1.3, 1])
+                        ac1.success("✅ Megrendelő aláírása rögzítve!")
+                        ac2.image("ugyfel_alairas_akt.png", width=160)
+                        if ac3.button("🗑️ Aláírás törlése", key="pm_al_del"): os.remove("ugyfel_alairas_akt.png"); st.session_state["pm_utolso_al"] = ""; st.rerun()
                     u = pmv["ugyfel"]
+                    if hasattr(km, "auto_torzs_ugyfel_mentes_teljes"): km.auto_torzs_ugyfel_mentes_teljes(u, "Pótmunka-megrendelő")
                     prof_snap = json.loads(json.dumps(st.session_state["profil"]))
                     ssz_elo = f"{ny_ssz}-POT-{len(cs.get('dokumentumok', []))}"
                     pmv["elozetes_ssz"] = ssz_elo
@@ -1200,26 +1219,30 @@ elif st.session_state["aktiv_oldal"] == "mentett_dok":
                         dok.jelolonegyzet(pp["utemterv"], "Műszaki eltérés esetén Pótmunka-megrendelő felvétele")
                     ])
                     lab = f"Jelen dokumentum a(z) {pmv['javito_forras']} sorszámú sztornózott dokumentum helyett kiállított hivatalos javító dokumentum." if pmv["javito_forras"] else ""
-
+                    _pm_mv = km.munkavegzes_cim_kinyer(u, pmv.get("munkavegzes_helye", ""))
                     cs_adat = {
                         "dok_cim": pmv["dok_tipus"], "sorszam": ssz_elo, "datum": ma_str,
                         "hivatkozas_fejlec": f"Kapcsolódó alapdokumentum sorszáma: {ny_ssz}",
                         "labjegyzet": lab, "profil_pillanatkep": prof_snap, "szakma_blokk": km.profil_szoveges_blokk(prof_snap),
                         "ugyfel_nev": u["nev"], "ugyfel_cim": f"{u['irsz']} {u['varos']}, {u['utca']}".strip(", "),
                         "ugyfel_tel": u["tel"], "ugyfel_email": u["email"], "ugyfel_adoszam": u["adoszam"],
+                        "munkavegzes_helye": _pm_mv,
                         "fizetes": pmv["fizetes"], "tetelek": pmv["tetelek"], "vegosszeg": f"{veg:,}".replace(",", " "),
                         "torzs_szoveg": f"SZAKMAI ÉS SZERZŐDÉSES FELTÉTELEK:\n{zar_szoveg}\n\nNYILATKOZATOK:\n{pipa_szoveg}\n\nMEGJEGYZÉS:\n{pmv['megjegyzes']}",
                         "ugyfel_alairas": "ugyfel_alairas_akt.png" if os.path.exists("ugyfel_alairas_akt.png") else "",
                         "vallalkozo_alairas": "vallalkozo_alairas.png" if os.path.exists("vallalkozo_alairas.png") else ""
                     }
-
                     import dokumentumok as dok
                     pdf_bytes = dok.general_hivatalos_dokumentum(cs_adat).getvalue()
-                    if st.button("👁️ PDF Előnézet megtekintése"):
-                        doc_v = fitz.open(stream=pdf_bytes, filetype="pdf")
-                        for pi in range(len(doc_v)):
-                            st.image(doc_v.load_page(pi).get_pixmap(dpi=190).tobytes("png"), width=720)
-                        doc_v.close()
+                    if st.button("👁️ PDF Előnézet megtekintése (Oldalkép)", key="pm_pdf_prev_btn", use_container_width=True):
+                        st.session_state["pm_pdf_prev_aktiv"] = not st.session_state.get("pm_pdf_prev_aktiv", False)
+                    if st.session_state.get("pm_pdf_prev_aktiv"):
+                        try:
+                            import fitz as _fz_pm
+                            doc_v = _fz_pm.open(stream=pdf_bytes, filetype="pdf")
+                            for pi in range(len(doc_v)): st.image(doc_v.load_page(pi).get_pixmap(dpi=170).tobytes("png"), caption=f"{pi+1}. oldal", use_container_width=True)
+                            doc_v.close()
+                        except Exception as _epm: st.error(f"Oldalkép hiba: {_epm}")
 
                     try:
                         import raktar_auto_levonas as _ral
@@ -1469,13 +1492,17 @@ elif st.session_state["aktiv_oldal"] == "mentett_dok":
                 st.session_state["fv_kepek"] = []
 
             fg1, fg2 = st.columns(2)
-            with fg1:
-                if "fv_up_idx" not in st.session_state: st.session_state["fv_up_idx"] = 0
-                fv_fel = st.file_uploader("📁 Képek választása a galériából / fájlból", type=["jpg", "jpeg", "png", "webp"], accept_multiple_files=True, key=f"fvup_{st.session_state['fv_up_idx']}")
-                if fv_fel:
-                    for uf in fv_fel:
-                        st.session_state["fv_kepek"].append({"nev": os.path.splitext(uf.name)[0], "bytes": uf.getvalue()})
-                    st.session_state["fv_up_idx"] += 1
+            if fg1.button("📁 Képek feltöltése az eszközről", type="primary", use_container_width=True, key="fv_up"):
+                import tkinter as tk
+                from tkinter import filedialog
+                rtk = tk.Tk()
+                rtk.withdraw()
+                rtk.wm_attributes("-topmost", 1)
+                fajlok = filedialog.askopenfilenames(title="Válassz képeket", filetypes=[("Képfájlok", "*.jpg *.jpeg *.png *.webp")])
+                rtk.destroy()
+                for utv in fajlok:
+                    st.session_state["fv_kepek"].append({"nev": os.path.splitext(os.path.basename(utv))[0], "bytes": open(utv, "rb").read()})
+                if fajlok:
                     st.rerun()
             if fg2.button("📸 Kamera megnyitása / Fotó készítése", use_container_width=True, key="fv_cam_b"):
                 st.session_state["fv_cam_on"] = not st.session_state.get("fv_cam_on", False)
@@ -1576,12 +1603,8 @@ elif st.session_state["aktiv_oldal"] == "mentett_dok":
         return fajlok_mem, ev_str, kat_mappa, cs_nev
 
     def _pc_mappa_tallozas_es_mentes(cs_elem: dict, kategoria_override: str = ""):
-        try:
-            import tkinter as tk
-            from tkinter import filedialog
-        except Exception:
-            st.info("Mobilon és felhőben használd a ZIP letöltés gombot a csomag mentéséhez!")
-            return None
+        import tkinter as tk
+        from tkinter import filedialog
         root = tk.Tk()
         root.withdraw()
         root.attributes("-topmost", True)
@@ -2143,11 +2166,6 @@ elif st.session_state["aktiv_oldal"] == "utvonaltervezo":
         st.rerun()
 
     prof = st.session_state["profil"]
-    try:
-        import mobil_elo_gps_hid as _megh_page
-        _megh_page.render_teljes_terepi_gps_kozpont(sb, prof)
-    except Exception:
-        pass
     alap_indulas = (prof.get("cim") or f"{prof.get('irsz', '')} {prof.get('varos', '')}, {prof.get('utca', '')}".strip(", ") or "2545 Dunaalmás, Hunyadi u. 29.").strip()
     u_lista = km.ugyfelek_betolt(sb)
 
@@ -2462,7 +2480,7 @@ elif st.session_state["aktiv_oldal"] == "torzsadatbazis":
     if utcak_teljes:
         val_u = c3.selectbox("Utca / Tér / Közterület (kezdj el gépelni a szűréshez):", ["— válassz vagy írj be egyedit —"] + utcak_teljes, key="tu_sel_utca")
         if val_u == "— válassz vagy írj be egyedit —":
-            u_kozter = c3.text_input("Egyedi utcanév (ha nincs a listában):", key="tu_uj_kozter").strip()
+            u_kozter = c3.text_input("Egyedi utcanév (ha nincs a listában):", key="tu_uj_kozter_egyedi").strip()
         else:
             u_kozter = val_u.strip()
     else:

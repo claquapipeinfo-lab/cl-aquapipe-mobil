@@ -72,21 +72,38 @@ def sos_osszes_hiba_cimke():
     op_adat = opciok_betolt()
     return [(e[0], e[1]) for kat in ("hibak_viz", "hibak_dugulas", "hibak_karmentes") for e in op_adat.get(kat, [])]
 def sos_nav_gombok(su, oldal_idx, kov_idx, kihagy_callback=None):
-    if "rogzitett_oldalak" not in su: su["rogzitett_oldalak"] = {0, 1, 2, 3, 4}
     st.markdown("---")
+    mj_k = f"sos_megj_{oldal_idx}"
+    su.setdefault("oldal_megj", {})[mj_k] = st.text_area("Megjegyzés ehhez az oldalhoz (opcionális):", value=su.get("oldal_megj", {}).get(mj_k, ""), height=70, key=f"ta_{mj_k}")
+    if isinstance(su.get("rogzitett_oldalak"), set): su["rogzitett_oldalak"] = list(su["rogzitett_oldalak"])
+    rog_l = su.setdefault("rogzitett_oldalak", [0, 1, 2, 3, 4])
     g1, g2, g3 = st.columns(3)
     if g1.button("💾 Oldal mentése", key=f"sos_ment_{oldal_idx}", use_container_width=True):
-        su["rogzitett_oldalak"].add(oldal_idx)
-        st.toast(f"{oldal_idx + 1}. oldal mentése és rögzítése kész!", icon="✅"); st.success(f"✅ {oldal_idx + 1}. oldal adatai mentve a munkalapba!")
-    if g2.button("➡️ Tovább", key=f"sos_tovabb_{oldal_idx}", type="primary", use_container_width=True):
-        su["rogzitett_oldalak"].add(oldal_idx)
-        if kov_idx is not None: su["lepes"] = kov_idx
-        st.rerun()
-    if g3.button("⏭️ Tovább mentés nélkül", key=f"sos_kihagy_{oldal_idx}", use_container_width=True):
-        su["rogzitett_oldalak"].discard(oldal_idx)
-        if kihagy_callback: kihagy_callback()
-        if kov_idx is not None: su["lepes"] = kov_idx
-        st.rerun()
+        if oldal_idx == 0 and not str(su.get("ugyfel", {}).get("nev", "")).strip():
+            st.error("⚠️ A Bejelentő / Megrendelő neve kötelező!"); return
+        if oldal_idx not in rog_l: rog_l.append(oldal_idx)
+        try:
+            import kozos_motor as _km_s
+            if hasattr(_km_s, "auto_torzs_ugyfel_mentes_teljes") and isinstance(su.get("ugyfel"), dict):
+                _km_s.auto_torzs_ugyfel_mentes_teljes(su["ugyfel"], "SOS Munkalap")
+        except Exception: pass
+        st.success(f"✅ {oldal_idx + 1}. oldal adatai mentve a munkalapba!")
+    if kov_idx is not None:
+        if g2.button("➡️ Tovább", key=f"sos_tovabb_{oldal_idx}", type="primary", use_container_width=True):
+            if oldal_idx == 0 and not str(su.get("ugyfel", {}).get("nev", "")).strip():
+                st.error("⚠️ A Bejelentő / Megrendelő neve kötelező!"); return
+            if oldal_idx not in rog_l: rog_l.append(oldal_idx)
+            try:
+                import kozos_motor as _km_s
+                if hasattr(_km_s, "auto_torzs_ugyfel_mentes_teljes") and isinstance(su.get("ugyfel"), dict):
+                    _km_s.auto_torzs_ugyfel_mentes_teljes(su["ugyfel"], "SOS Munkalap")
+            except Exception: pass
+            su["lepes"] = kov_idx; st.rerun()
+        if g3.button("⏭️ Tovább mentés nélkül", key=f"sos_kihagy_{oldal_idx}", use_container_width=True):
+            if oldal_idx in rog_l: rog_l.remove(oldal_idx)
+            if kihagy_callback: kihagy_callback()
+            su["lepes"] = kov_idx; st.rerun()
+
 def render_sos_lepesek_1_4(su, sb, km):
     if "rogzitett_oldalak" not in su: su["rogzitett_oldalak"] = {0, 1, 2, 3, 4}
     if su["lepes"] == 0:
@@ -103,7 +120,8 @@ def render_sos_lepesek_1_4(su, sb, km):
             su["ugyfel"] = {"nev": kiv.get("nev",""), "irsz": kiv.get("irsz",""), "varos": kiv.get("varos",""), "utca": kiv.get("utca",""), "tel": kiv.get("tel") or kiv.get("telefon",""), "email": kiv.get("email",""), "adoszam": kiv.get("adoszam","")}
         u = su["ugyfel"]
         u["nev"] = st.text_input("Bejelentő / Megrendelő neve *:", value=u.get("nev",""))
-        kk.munkavegzes_helyszine_mezok(u, "sos_bovites_1")
+        _sos_mv = kk.munkavegzes_helyszine_mezok(u, "sos_bovites_1")
+        if _sos_mv: su["munkavegzes_helye"] = _sos_mv; u["munkavegzes_helye"] = _sos_mv
         c4, c5, c6 = st.columns(3)
         u["tel"] = c4.text_input("Telefonszám:", value=u.get("tel",""))
         u["email"] = c5.text_input("E-mail cím:", value=u.get("email",""))
@@ -210,25 +228,21 @@ def render_sos_lepesek_1_4(su, sb, km):
     elif su["lepes"] == 3:
         st.subheader("4. Helyszíni Fotódokumentáció")
         fg1, fg2 = st.columns(2)
-        with fg1:
-            if "s_up_idx" not in st.session_state: st.session_state["s_up_idx"] = 0
-            feltoltott = st.file_uploader("📁 Képek választása a galériából / fájlból", type=["jpg", "jpeg", "png", "webp"], accept_multiple_files=True, key=f"sup_{st.session_state['s_up_idx']}")
-            if feltoltott:
-                for uf in feltoltott:
-                    su["fotok"].append({"nev": os.path.splitext(uf.name)[0], "bytes": uf.getvalue()})
-                st.session_state["s_up_idx"] += 1
-                st.rerun()
-        with fg2:
-            if fg2.button("📸 Kamera megnyitása / bezárása", type="primary", use_container_width=True, key="s_cam_btn"):
-                st.session_state["s_cam_aktiv"] = not st.session_state.get("s_cam_aktiv", True)
-                st.rerun()
-        if st.session_state.get("s_cam_aktiv", True):
+        if fg1.button("📁 Képek feltöltése az eszközről", type="primary", use_container_width=True, key="s_up_btn"):
+            import tkinter as tk; from tkinter import filedialog
+            rt = tk.Tk(); rt.withdraw(); rt.wm_attributes("-topmost", 1)
+            fajlok = filedialog.askopenfilenames(title="Válassz képeket", filetypes=[("Képfájlok", "*.jpg *.jpeg *.png *.webp")])
+            rt.destroy()
+            for utv in fajlok: su["fotok"].append({"nev": os.path.splitext(os.path.basename(utv))[0], "bytes": open(utv, "rb").read()})
+            if fajlok: st.rerun()
+        if fg2.button("📸 Kamera megnyitása", use_container_width=True, key="s_cam_btn"):
+            st.session_state["s_cam_aktiv"] = not st.session_state.get("s_cam_aktiv", False); st.rerun()
+        if st.session_state.get("s_cam_aktiv"):
             if "s_cam_idx" not in st.session_state: st.session_state["s_cam_idx"] = 0
-            kam_s = st.camera_input("📸 Helyszíni fotó készítése kamerával:", key=f"skam_{st.session_state['s_cam_idx']}")
+            kam_s = st.camera_input("📸 Kamera felvétel:", key=f"skam_{st.session_state['s_cam_idx']}")
             if kam_s:
                 su["fotok"].append({"nev": f"SOS_karhelyszin_{len(su['fotok'])+1}", "bytes": kam_s.getvalue()})
-                st.session_state["s_cam_idx"] += 1
-                st.rerun()
+                st.session_state["s_cam_idx"] += 1; st.rerun()
         for idx, fk in enumerate(list(su["fotok"])):
             c1, c2, c3 = st.columns([1.2, 3.8, 0.6])
             c1.image(fk["bytes"], use_container_width=True)
@@ -250,4 +264,4 @@ def osszeallit_sos_cs_adat(su, prof_snap, ssz_elo, ma_str, km, dok):
     eblokk = (chr(10) + chr(10) + "EGYÉB ÜGYFÉL / HELYSZÍNI ADATOK:" + chr(10) + chr(10).join("* " + s for s in eu)) if eu else ""
     mblokk = su.get("megjegyzes", "") if 1 in rog_s else ""
     lab = f"Jelen dokumentum a(z) {su['javito_forras']} sorszámú sztornózott SOS munkalap helyett kiállított hivatalos javító dokumentum." if su.get("javito_forras") else "A dokumentum lakásbiztosítói kárrendezéshez hivatalos igazolásként felhasználható."
-    return {"dok_cim": "SOS Hibaelhárítási & Kármentési Munkalap", "sorszam": ssz_elo, "datum": ma_str, "hivatkozas_fejlec": f"Bejelentés: {su['bejelentes']} | Kiérkezés: {su['kierkezes']} | Ingatlan: {su['ingatlan']}" if 0 in rog_s else "", "labjegyzet": lab, "profil_pillanatkep": prof_snap, "szakma_blokk": km.profil_szoveges_blokk(prof_snap), "ugyfel_nev": u.get("nev",""), "ugyfel_cim": f"{u.get('irsz','')} {u.get('varos','')}, {u.get('utca','')}".strip(", "), "munkavegzes_helye": km.munkavegzes_cim_kinyer(u, su.get("munkavegzes_helye", "")), "ugyfel_tel": u.get("tel",""), "ugyfel_email": u.get("email",""), "ugyfel_adoszam": u.get("adoszam",""), "fizetes": su.get("fizetes","Készpénz") if 2 in rog_s else "Készpénz", "tetelek": tt, "vegosszeg": f"{veg:,}".replace(","," "), "torzs_szoveg": "ELVÉGZETT SOS BEAVATKOZÁSOK ÉS KÁRMENTÉS:" + chr(10) + hblokk + chr(10) + chr(10) + "HELYSZÍNI MŰSZAKI LEÍRÁS:" + chr(10) + mblokk + eblokk, "ugyfel_alairas": "ugyfel_alairas_akt.png" if (4 in rog_s and os.path.exists("ugyfel_alairas_akt.png")) else "", "vallalkozo_alairas": "vallalkozo_alairas.png" if os.path.exists("vallalkozo_alairas.png") else ""}
+    return {"dok_cim": "SOS Hibaelhárítási & Kármentési Munkalap", "munkavegzes_helye": km.munkavegzes_cim_kinyer(u, su.get("munkavegzes_helye", "")), "sorszam": ssz_elo, "datum": ma_str, "hivatkozas_fejlec": f"Bejelentés: {su['bejelentes']} | Kiérkezés: {su['kierkezes']} | Ingatlan: {su['ingatlan']}" if 0 in rog_s else "", "labjegyzet": lab, "profil_pillanatkep": prof_snap, "szakma_blokk": km.profil_szoveges_blokk(prof_snap), "ugyfel_nev": u.get("nev",""), "ugyfel_cim": f"{u.get('irsz','')} {u.get('varos','')}, {u.get('utca','')}".strip(", "), "munkavegzes_helye": km.munkavegzes_cim_kinyer(u, su.get("munkavegzes_helye", "")), "ugyfel_tel": u.get("tel",""), "ugyfel_email": u.get("email",""), "ugyfel_adoszam": u.get("adoszam",""), "fizetes": su.get("fizetes","Készpénz") if 2 in rog_s else "Készpénz", "tetelek": tt, "vegosszeg": f"{veg:,}".replace(","," "), "torzs_szoveg": "ELVÉGZETT SOS BEAVATKOZÁSOK ÉS KÁRMENTÉS:" + chr(10) + hblokk + chr(10) + chr(10) + "HELYSZÍNI MŰSZAKI LEÍRÁS:" + chr(10) + mblokk + eblokk, "ugyfel_alairas": "ugyfel_alairas_akt.png" if (4 in rog_s and os.path.exists("ugyfel_alairas_akt.png")) else "", "vallalkozo_alairas": "vallalkozo_alairas.png" if os.path.exists("vallalkozo_alairas.png") else ""}

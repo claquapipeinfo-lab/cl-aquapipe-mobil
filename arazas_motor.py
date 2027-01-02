@@ -266,3 +266,38 @@ def nagyker_beszerzesi_adat_keres(tetel_nev: str) -> dict:
     if sor:
         return {"cikkszam": sor[0] or "-", "beszerzesi_netto_ar": float(sor[1] or 0), "beszallito": sor[2] or "Általános"}
     return {"cikkszam": "-", "beszerzesi_netto_ar": 0.0, "beszallito": "Egyedi / Raktári"}
+
+
+def projekt_anyagok_beszerzesbe(sorszam, ugyfel_nev, tetelek):
+    import json, os
+    from datetime import datetime
+    if not isinstance(tetelek, list) or not tetelek:
+        return 0
+    besz_fajl = 'nagyker_beszerzes_lista.json'
+    lista = []
+    if os.path.exists(besz_fajl):
+        try:
+            lista = json.load(open(besz_fajl, encoding='utf-8'))
+        except Exception:
+            lista = []
+    db_uj = 0
+    for t in tetelek:
+        if not isinstance(t, dict):
+            continue
+        nev = str(t.get('Megnevezés', t.get('nev', ''))).strip()
+        if not nev:
+            continue
+        lista.append({
+            'datum': datetime.now().strftime('%Y.%m.%d %H:%M'),
+            'sorszam': str(sorszam),
+            'ugyfel': str(ugyfel_nev),
+            'megnevezes': nev,
+            'mennyiseg': t.get('Mennyiség', t.get('mennyiseg', 1)),
+            'egyseg': str(t.get('Egység', t.get('egyseg', 'db'))),
+            'egysegar': t.get('Egységár', t.get('egysegar', 0)),
+            'statusz': 'Beszerzendő'
+        })
+        db_uj += 1
+    if db_uj > 0:
+        json.dump(lista, open(besz_fajl, 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
+    return db_uj
