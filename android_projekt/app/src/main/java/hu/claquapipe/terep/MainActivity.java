@@ -209,9 +209,9 @@ public class MainActivity extends Activity {
                     java.io.FileOutputStream fos = new java.io.FileOutputStream(outFile);
                     fos.write(bytes);
                     fos.close();
-                    runOnUiThread(() -> Toast.makeText(MainActivity.this, "Letöltve a Letöltések mappába: " + safeName, Toast.LENGTH_LONG).show());
+                    runOnUiThread(() -> android.widget.Toast.makeText(MainActivity.this, "Letöltve a Letöltések mappába: " + safeName, Toast.LENGTH_LONG).show());
                 } catch (Exception e) {
-                    runOnUiThread(() -> Toast.makeText(MainActivity.this, "Letöltési hiba: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                    runOnUiThread(() -> android.widget.Toast.makeText(MainActivity.this, "Letöltési hiba: " + e.getMessage(), Toast.LENGTH_LONG).show());
                 }
             }
         }, "AndroidDownloadBridge");
