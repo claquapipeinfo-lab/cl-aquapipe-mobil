@@ -145,6 +145,12 @@ def render_sos_lepesek_1_4(su, sb, km):
                     _rk_map = {}
                     try:
                         import sqlite3 as _sq
+                        try:
+                            import raktar_felho_szinkron as _rfs_s
+                            if not os.path.exists(os.path.join('Helyi_Adatbazis', 'epuletgepeszet_raktar.db')):
+                                _rfs_s.raktar_le_felhobol()
+                        except Exception:
+                            pass
                         _rkp = os.path.join('Helyi_Adatbazis', 'epuletgepeszet_raktar.db')
                         if os.path.exists(_rkp):
                             _c = _sq.connect(_rkp)
@@ -204,21 +210,25 @@ def render_sos_lepesek_1_4(su, sb, km):
     elif su["lepes"] == 3:
         st.subheader("4. Helyszíni Fotódokumentáció")
         fg1, fg2 = st.columns(2)
-        if fg1.button("📁 Képek feltöltése az eszközről", type="primary", use_container_width=True, key="s_up_btn"):
-            import tkinter as tk; from tkinter import filedialog
-            rt = tk.Tk(); rt.withdraw(); rt.wm_attributes("-topmost", 1)
-            fajlok = filedialog.askopenfilenames(title="Válassz képeket", filetypes=[("Képfájlok", "*.jpg *.jpeg *.png *.webp")])
-            rt.destroy()
-            for utv in fajlok: su["fotok"].append({"nev": os.path.splitext(os.path.basename(utv))[0], "bytes": open(utv, "rb").read()})
-            if fajlok: st.rerun()
-        if fg2.button("📸 Kamera megnyitása", use_container_width=True, key="s_cam_btn"):
-            st.session_state["s_cam_aktiv"] = not st.session_state.get("s_cam_aktiv", False); st.rerun()
-        if st.session_state.get("s_cam_aktiv"):
+        with fg1:
+            if "s_up_idx" not in st.session_state: st.session_state["s_up_idx"] = 0
+            feltoltott = st.file_uploader("📁 Képek választása a galériából / fájlból", type=["jpg", "jpeg", "png", "webp"], accept_multiple_files=True, key=f"sup_{st.session_state['s_up_idx']}")
+            if feltoltott:
+                for uf in feltoltott:
+                    su["fotok"].append({"nev": os.path.splitext(uf.name)[0], "bytes": uf.getvalue()})
+                st.session_state["s_up_idx"] += 1
+                st.rerun()
+        with fg2:
+            if fg2.button("📸 Kamera megnyitása / bezárása", type="primary", use_container_width=True, key="s_cam_btn"):
+                st.session_state["s_cam_aktiv"] = not st.session_state.get("s_cam_aktiv", True)
+                st.rerun()
+        if st.session_state.get("s_cam_aktiv", True):
             if "s_cam_idx" not in st.session_state: st.session_state["s_cam_idx"] = 0
-            kam_s = st.camera_input("📸 Kamera felvétel:", key=f"skam_{st.session_state['s_cam_idx']}")
+            kam_s = st.camera_input("📸 Helyszíni fotó készítése kamerával:", key=f"skam_{st.session_state['s_cam_idx']}")
             if kam_s:
                 su["fotok"].append({"nev": f"SOS_karhelyszin_{len(su['fotok'])+1}", "bytes": kam_s.getvalue()})
-                st.session_state["s_cam_idx"] += 1; st.rerun()
+                st.session_state["s_cam_idx"] += 1
+                st.rerun()
         for idx, fk in enumerate(list(su["fotok"])):
             c1, c2, c3 = st.columns([1.2, 3.8, 0.6])
             c1.image(fk["bytes"], use_container_width=True)
@@ -240,4 +250,4 @@ def osszeallit_sos_cs_adat(su, prof_snap, ssz_elo, ma_str, km, dok):
     eblokk = (chr(10) + chr(10) + "EGYÉB ÜGYFÉL / HELYSZÍNI ADATOK:" + chr(10) + chr(10).join("* " + s for s in eu)) if eu else ""
     mblokk = su.get("megjegyzes", "") if 1 in rog_s else ""
     lab = f"Jelen dokumentum a(z) {su['javito_forras']} sorszámú sztornózott SOS munkalap helyett kiállított hivatalos javító dokumentum." if su.get("javito_forras") else "A dokumentum lakásbiztosítói kárrendezéshez hivatalos igazolásként felhasználható."
-    return {"dok_cim": "SOS Hibaelhárítási & Kármentési Munkalap", "sorszam": ssz_elo, "datum": ma_str, "hivatkozas_fejlec": f"Bejelentés: {su['bejelentes']} | Kiérkezés: {su['kierkezes']} | Ingatlan: {su['ingatlan']}" if 0 in rog_s else "", "labjegyzet": lab, "profil_pillanatkep": prof_snap, "szakma_blokk": km.profil_szoveges_blokk(prof_snap), "ugyfel_nev": u.get("nev",""), "ugyfel_cim": f"{u.get('irsz','')} {u.get('varos','')}, {u.get('utca','')}".strip(", "), "ugyfel_tel": u.get("tel",""), "ugyfel_email": u.get("email",""), "ugyfel_adoszam": u.get("adoszam",""), "fizetes": su.get("fizetes","Készpénz") if 2 in rog_s else "Készpénz", "tetelek": tt, "vegosszeg": f"{veg:,}".replace(","," "), "torzs_szoveg": "ELVÉGZETT SOS BEAVATKOZÁSOK ÉS KÁRMENTÉS:" + chr(10) + hblokk + chr(10) + chr(10) + "HELYSZÍNI MŰSZAKI LEÍRÁS:" + chr(10) + mblokk + eblokk, "ugyfel_alairas": "ugyfel_alairas_akt.png" if (4 in rog_s and os.path.exists("ugyfel_alairas_akt.png")) else "", "vallalkozo_alairas": "vallalkozo_alairas.png" if os.path.exists("vallalkozo_alairas.png") else ""}
+    return {"dok_cim": "SOS Hibaelhárítási & Kármentési Munkalap", "sorszam": ssz_elo, "datum": ma_str, "hivatkozas_fejlec": f"Bejelentés: {su['bejelentes']} | Kiérkezés: {su['kierkezes']} | Ingatlan: {su['ingatlan']}" if 0 in rog_s else "", "labjegyzet": lab, "profil_pillanatkep": prof_snap, "szakma_blokk": km.profil_szoveges_blokk(prof_snap), "ugyfel_nev": u.get("nev",""), "ugyfel_cim": f"{u.get('irsz','')} {u.get('varos','')}, {u.get('utca','')}".strip(", "), "munkavegzes_helye": km.munkavegzes_cim_kinyer(u, su.get("munkavegzes_helye", "")), "ugyfel_tel": u.get("tel",""), "ugyfel_email": u.get("email",""), "ugyfel_adoszam": u.get("adoszam",""), "fizetes": su.get("fizetes","Készpénz") if 2 in rog_s else "Készpénz", "tetelek": tt, "vegosszeg": f"{veg:,}".replace(","," "), "torzs_szoveg": "ELVÉGZETT SOS BEAVATKOZÁSOK ÉS KÁRMENTÉS:" + chr(10) + hblokk + chr(10) + chr(10) + "HELYSZÍNI MŰSZAKI LEÍRÁS:" + chr(10) + mblokk + eblokk, "ugyfel_alairas": "ugyfel_alairas_akt.png" if (4 in rog_s and os.path.exists("ugyfel_alairas_akt.png")) else "", "vallalkozo_alairas": "vallalkozo_alairas.png" if os.path.exists("vallalkozo_alairas.png") else ""}

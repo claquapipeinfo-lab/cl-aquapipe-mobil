@@ -65,7 +65,7 @@ def osszeallit_szerzodes_adat(szv, prof_snap, ssz_elo, ma_str):
     bs = chr(10)
     u = szv["ugyfel"]
     ugyfel_cim = f"{u.get('irsz', '')} {u.get('varos', '')}, {u.get('utca', '')}".strip(", ")
-    mv_hely = szv.get("munkavegzes_helye", "").strip() or ugyfel_cim
+    mv_hely = km.munkavegzes_cim_kinyer(u, szv.get("munkavegzes_helye", "")) or ugyfel_cim
     alap_ssz, alap_dat = szv.get("alap_ajanlat_ssz", "").strip(), szv.get("alap_ajanlat_datum", "").strip()
     hiv_str = f"Alapdokumentum (Árajánlat) sorszáma: {alap_ssz}" + (f" (Kelt: {alap_dat})" if alap_dat else "") if alap_ssz else "Önálló Vállalkozási Szerződés"
     op, rog, blokkok = opciok_betolt(), szv.get("rogzitett", set()), []
@@ -132,7 +132,7 @@ def render_vallalkozasi_szerzodes_varazslo(sb):
             ca1, ca2, ca3 = st.columns([1, 1.5, 2.5])
             uj_irsz = ca1.text_input("Irányítószám:", value=u.get("irsz", ""), key="szv_u_irsz")
             if uj_irsz != u.get("irsz", "") and len(uj_irsz.strip()) == 4:
-                u["irsz"] = uj_irsz.strip(); tal_v = irsz_mod.telepules_keres(u["irsz"])
+                u["irsz"] = uj_irsz.strip(); tal_v = irsz_mod.telepules_keres(u["irsz"]) if hasattr(irsz_mod, "telepules_keres") else ""
                 if tal_v: u["varos"] = tal_v; st.rerun()
             u["irsz"], u["varos"], u["utca"] = uj_irsz, ca2.text_input("Település:", value=u.get("varos", ""), key="szv_u_varos"), ca3.text_input("Utca, házszám:", value=u.get("utca", ""), key="szv_u_utca")
             kk.munkavegzes_helyszine_mezok(u, "szerzodes_varazslo_1")

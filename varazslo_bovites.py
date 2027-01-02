@@ -1,3 +1,10 @@
+import os
+try:
+    import raktar_felho_szinkron as _rfs_vb
+    if not os.path.exists(os.path.join('Helyi_Adatbazis', 'epuletgepeszet_raktar.db')):
+        _rfs_vb.raktar_le_felhobol()
+except Exception:
+    pass
 import magyar_cim_motor as mcm
 import kiszallas_kozponti as kk
 import os, base64, httpx, streamlit as st
@@ -483,7 +490,7 @@ def osszeallit_cs_adat(pu, u, prof_snap, ssz_elo, ma_str, veg):
         'ajanlat_targy': pu.get('ajanlat_targy', ''),
         'kepviselo': pu.get('kepviselo', ''),
         'szemle_datum': pu.get('szemle_datum', ''),
-        'munkavegzes_helye': pu.get('munkavegzes_helye', ''),
+        'munkavegzes_helye': km.munkavegzes_cim_kinyer(u, pu.get('munkavegzes_helye', '')),
         'ervenyesseg': pu.get('ervenyesseg', ''),
         'szakmai_tajekoztato': pu.get('szakmai_tajekoztato', '').strip(),
         'statikai_sorok': pu.get('statikai_sorok', []),

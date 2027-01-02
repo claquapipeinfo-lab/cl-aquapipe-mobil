@@ -8,3 +8,5 @@ httpx
 pandas
 openpyxl
 google-genai
+requests
+pypdf
