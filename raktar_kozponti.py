@@ -427,6 +427,41 @@ def _szamla_feldolgozo_ai_vagy_fajl(feltoltott_fajl) -> list:
             pass
 
     return talalt_sorok
+
+def _raktar_azonnali_felho_es_json_mentes():
+    """Minden manualis raktari muvelet utan azonnal szinkronizalja a raktar_keszlet.json-t es a felho DB-t."""
+    try:
+        conn_s = _db_kapcsolat()
+        sorok_s = conn_s.execute(
+            "SELECT id, hely, cikkszam, gyarto, megnevezes, fokategoria, anyag, jeloles, meret, egyseg, keszlet, min_keszlet, beszerzesi_ar, arres_szazalek, frissitve FROM raktar_tetelek"
+        ).fetchall()
+        conn_s.close()
+        lista_s = []
+        for r in sorok_s:
+            lista_s.append({
+                "id": r[0], "hely": r[1], "cikkszam": r[2], "gyarto": r[3],
+                "megnevezes": r[4], "fokategoria": r[5], "anyag": r[6],
+                "jeloles": r[7], "meret": r[8], "egyseg": r[9],
+                "keszlet": float(r[10] or 0.0), "min_keszlet": float(r[11] or 0.0),
+                "beszerzesi_ar": float(r[12] or 0.0), "arres_szazalek": float(r[13] or 25.0),
+                "frissitve": r[14] or ""
+            })
+        with open("raktar_keszlet.json", "w", encoding="utf-8") as jf:
+            json.dump(lista_s, jf, ensure_ascii=False, indent=2)
+        import kozos_motor as _km_rk
+        sb_rk = _km_rk.get_sb()
+        if sb_rk is not None:
+            _km_rk.raktar_ment(sb_rk, lista_s)
+            if os.path.exists(DB_UTVONAL):
+                with open(DB_UTVONAL, "rb") as dbf:
+                    sb_rk.storage.from_(_km_rk.BUCKET_NEV).upload(
+                        "rendszer/epuletgepeszet_raktar.db",
+                        dbf.read(),
+                        {"content-type": "application/octet-stream", "x-upsert": "true"}
+                    )
+    except Exception:
+        pass
+
 def _egy_raktar_nezet(hely: str, cimke: str, beall: dict):
     """Webshop-szintű szűrőkkel, riasztásokkal és Excel-szerűen szerkeszthető táblázattal ellátott raktárnézet."""
     conn = _db_kapcsolat()
@@ -527,6 +562,7 @@ def _egy_raktar_nezet(hely: str, cimke: str, beall: dict):
                 """, (hely, uj_cikksz.strip(), uj_gyarto.strip(), uj_nev.strip(), uj_kat, uj_anyag, uj_jel, uj_meret.strip(), uj_egys, uj_keszl, uj_min, uj_ar, float(beall.get("alapertelmezett_arres_szazalek", 25.0)), datetime.now().strftime("%Y.%m.%d %H:%M")))
                 conn.commit()
                 conn.close()
+                _raktar_azonnali_felho_es_json_mentes()
                 st.success("✅ Új tétel rögzítve!")
                 st.rerun()
 
@@ -534,7 +570,11 @@ def _egy_raktar_nezet(hely: str, cimke: str, beall: dict):
     if not sorok:
         st.info("Nincs a szűrésnek megfelelő tétel. Használd a '📦 Katalógus Generátor & Import' lapfület a szabványos épületgépészeti méretsor betöltéséhez, vagy vegyél fel új tételt!")
     else:
-        st.caption(f"Találatok száma: **{ossz_db} tétel** (megjelenítve: {len(sorok)} sor). Kattints bármelyik cellába a módosításhoz!")
+        import raktar_tomeg_muveletek as _rtm
+        st.caption(f"Találatok száma: **{ossz_db} tétel**")
+        _mind_kijelolve, _ed_key, _torol_gomb = _rtm.render_tomeg_kijeloles_es_torles(
+            hely, cimke, sorok, conn, _raktar_azonnali_felho_es_json_mentes
+        )
         tabla_adat = []
         for r in sorok:
             besz_ar = float(r[11] or 0)
@@ -556,12 +596,12 @@ def _egy_raktar_nezet(hely: str, cimke: str, beall: dict):
                 "Besz. ár (Ft)": besz_ar,
                 "Árrés (%)": arres_sz,
                 "Eladási ár (Ft)": eladasi_ar,
-                "Törlés": False,
+                "Törlés": _mind_kijelolve,
             })
 
         szerk = st.data_editor(
             tabla_adat,
-            key=f"excel_editor_{hely}",
+            key=_ed_key,
             height=480,
             use_container_width=True,
             hide_index=True,
@@ -584,6 +624,9 @@ def _egy_raktar_nezet(hely: str, cimke: str, beall: dict):
                 "Törlés": st.column_config.CheckboxColumn("Törlés", width="small"),
             }
         )
+
+        if _torol_gomb:
+            _rtm.vegrehajt_kijeloltek_torlese(cimke, sorok, szerk, conn, _raktar_azonnali_felho_es_json_mentes, hely)
 
         if st.button(f"💾 {cimke} módosításainak mentése / törlése", key=f"ment_btn_{hely}", type="primary", use_container_width=True):
             most = datetime.now().strftime("%Y.%m.%d %H:%M")
@@ -614,6 +657,7 @@ def _egy_raktar_nezet(hely: str, cimke: str, beall: dict):
                     ))
             conn.commit()
             conn.close()
+            _raktar_azonnali_felho_es_json_mentes()
             st.success(f"✅ {cimke} változásai sikeresen elmentve!")
             st.rerun()
 
@@ -638,6 +682,7 @@ def raktar_es_szervizauto_oldal():
             conn.execute("UPDATE raktar_tetelek SET arres_szazalek = ?", (uj_arres,))
             conn.commit()
             conn.close()
+            _raktar_azonnali_felho_es_json_mentes()
             st.success("✅ Globális árrés minden raktári tételre alkalmazva!")
             st.rerun()
 
@@ -966,6 +1011,7 @@ def raktar_es_szervizauto_oldal():
                         """, (cel_kod, cikksz, gyarto_s, megnev, kat, anyag, jel, meret, egys, menny, min_k, ar, arres_al, most))
                 conn.commit()
                 conn.close()
+                _raktar_azonnali_felho_es_json_mentes()
                 st.session_state["beolvasott_szamla_tetelek"] = []
                 st.success(f"✅ {len(szerk_szamla)} tétel sikeresen bevételezve ({cel_hely_nev})!")
                 st.rerun()

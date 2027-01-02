@@ -100,21 +100,8 @@ def szervizautok_lista() -> list:
     return autok
 
 def biztosits_auto_raktar_helyet(hely_kod: str):
-    if hely_kod == "szervizauto" or not os.path.exists(RK_DB):
-        return
-    try:
-        conn = sqlite3.connect(RK_DB, timeout=15.0)
-        van = conn.execute("SELECT COUNT(*) FROM raktar_tetelek WHERE hely = ?", (hely_kod,)).fetchone()[0]
-        if van == 0:
-            conn.execute("""
-                INSERT INTO raktar_tetelek (hely, cikkszam, gyarto, megnevezes, fokategoria, anyag, jeloles, meret, egyseg, keszlet, min_keszlet, beszerzesi_ar, arres_szazalek, frissitve)
-                SELECT ?, cikkszam, gyarto, megnevezes, fokategoria, anyag, jeloles, meret, egyseg, 0, min_keszlet, beszerzesi_ar, arres_szazalek, frissitve
-                FROM raktar_tetelek WHERE hely = 'kozponti_raktar'
-            """, (hely_kod,))
-            conn.commit()
-        conn.close()
-    except Exception:
-        pass
+    """Uj szervizauto regisztralasakor teljesen ures raktarkeszletet biztosit (nincs sablon-masolas)."""
+    return
 
 def aktiv_szervizauto_valaszto(key_prefix: str = "rk_auto_sel", raktar_szerkesztes: bool = False) -> dict:
     autok = szervizautok_lista()
@@ -159,7 +146,9 @@ def aktiv_szervizauto_valaszto(key_prefix: str = "rk_auto_sel", raktar_szerkeszt
                     )
                     conn.commit()
                     conn.close()
-                    st.success("✅ Szervizautó és Mobil PIN frissítve a Központi Raktárban és a Flottában is!")
+                    import mobil_biometria_pin_modul as _mbp
+                    _mbp.flotta_szinkron_felhobe(_aktiv_ceg_kod())
+                    st.success("✅ Szervizautó és Mobil PIN frissítve a Központi Raktárban, az Adminban és a Mobilon is!")
                     st.rerun()
             with c2:
                 st.markdown("**Új Szervizautó felvétele (azonnal megjelenik a Flottában is):**")
@@ -178,7 +167,9 @@ def aktiv_szervizauto_valaszto(key_prefix: str = "rk_auto_sel", raktar_szerkeszt
                         conn.commit()
                         conn.close()
                         biztosits_auto_raktar_helyet(f"auto_{uj_akod}")
-                        st.success(f"✅ Új szervizautó rögzítve ({uj_akod} | PIN: {u_pin.strip()})!")
+                        import mobil_biometria_pin_modul as _mbp
+                        _mbp.flotta_szinkron_felhobe(_aktiv_ceg_kod())
+                        st.success(f"✅ Új szervizautó rögzítve ({uj_akod} | PIN: {u_pin.strip()}) üres raktárkészlettel!")
                         st.rerun()
                     else:
                         st.warning("Add meg az új autó nevét és Mobil PIN-kódját!")

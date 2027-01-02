@@ -484,6 +484,9 @@ elif st.session_state["aktiv_oldal"] == "admin_szerkeszto":
 
     rsz.rendszer_szerkeszto_fulek_megjelenit()
     st.divider()
+    import mobil_bio_resz3 as _mbp_madm
+    _mbp_madm.render_admin_mobil_pin_panel("mob_adm_pin")
+
     with st.expander("🧩 Bővítmények és Modulcsomagok Kezelése (Adminisztrátori felület)", expanded=False):
         try:
             import bovitmeny_fogado as _bf_adm
@@ -2466,12 +2469,12 @@ elif st.session_state["aktiv_oldal"] == "torzsadatbazis":
         else:
             u_kozter = val_u.strip()
     else:
-        u_kozter = c3.text_input("Utca / Tér / Közterület:", key="tu_uj_kozter").strip()
+        u_kozter = c3.text_input("Utca / Tér / Közterület:", key="tu_uj_kozter_egyeb").strip()
         jav = mcm.utca_javaslatok(u_varos, u_kozter)
         if jav and u_kozter not in jav:
             val_u2 = c3.selectbox(f"📍 Talált utcanevek ({len(jav)} db):", ["— válassz utcanevet —"] + jav, key="tu_sel_utca2")
             if val_u2 != "— válassz utcanevet —":
-                st.session_state["tu_uj_kozter"] = val_u2
+                st.session_state["tu_uj_kozter_egyeb"] = val_u2
                 st.rerun()
     c4, c5, c6 = st.columns([2.0, 1.0, 1.0])
     u_hsz = c4.text_input("Házszám / Lépcsőház:", key="tu_uj_hsz").strip()
