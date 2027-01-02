@@ -19,8 +19,10 @@ def _db_biztosit():
             kategoria TEXT DEFAULT 'Általános szerelvény',
             cikkszam TEXT DEFAULT '',
             nev TEXT NOT NULL,
+            megnevezes TEXT DEFAULT '',
             egyseg TEXT DEFAULT 'db',
             mennyiseg REAL DEFAULT 0,
+            keszlet REAL DEFAULT 0,
             min_keszlet REAL DEFAULT 2,
             beszerzesi_ar REAL DEFAULT 0,
             eladasi_ar REAL DEFAULT 0,
@@ -81,19 +83,26 @@ def raktar_le_felhobol(sb=None) -> tuple:
             return False, "A felhőben még nincs feltöltött SQLite raktármentés."
         conn = _db_biztosit()
         cur = conn.cursor()
+        for _col in ("megnevezes TEXT DEFAULT ''", "keszlet REAL DEFAULT 0"):
+            try:
+                cur.execute(f"ALTER TABLE raktar_tetelek ADD COLUMN {_col}")
+            except Exception:
+                pass
         cur.execute("DELETE FROM raktar_tetelek")
         for t in tetelek:
             cur.execute(
                 """INSERT INTO raktar_tetelek
-                (hely, kategoria, cikkszam, nev, egyseg, mennyiseg, min_keszlet, beszerzesi_ar, eladasi_ar, megjegyzes, frissitve)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (hely, kategoria, cikkszam, nev, megnevezes, egyseg, mennyiseg, keszlet, min_keszlet, beszerzesi_ar, eladasi_ar, megjegyzes, frissitve)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
                     t.get("hely", "Központi Raktár"),
                     t.get("kategoria", "Általános szerelvény"),
                     t.get("cikkszam", ""),
-                    t.get("nev", ""),
+                    t.get("nev") or t.get("megnevezes", ""),
+                    t.get("megnevezes") or t.get("nev", ""),
                     t.get("egyseg", "db"),
-                    float(t.get("mennyiseg", 0)),
+                    float(t.get("mennyiseg", t.get("keszlet", 0)) or 0),
+                    float(t.get("keszlet", t.get("mennyiseg", 0)) or 0),
                     float(t.get("min_keszlet", 2)),
                     float(t.get("beszerzesi_ar", 0)),
                     float(t.get("eladasi_ar", 0)),

@@ -24,7 +24,12 @@ import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
+import android.app.DownloadManager;
+import android.util.Base64;
+import android.webkit.DownloadListener;
+import android.webkit.URLUtil;
 import android.webkit.WebView;
+import java.io.FileOutputStream;
 import android.webkit.WebViewClient;
 import java.io.File;
 import java.io.IOException;
@@ -190,6 +195,38 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(webView);
+        
+        webView.addJavascriptInterface(new Object() {
+            @JavascriptInterface
+            public void saveBase64File(String base64Data, String fileName, String mimeType) {
+                try {
+                    String pureBase64 = base64Data.contains(",") ? base64Data.substring(base64Data.indexOf(",") + 1) : base64Data;
+                    byte[] bytes = android.util.Base64.decode(pureBase64, android.util.Base64.DEFAULT);
+                    File dlDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                    if (!dlDir.exists()) dlDir.mkdirs();
+                    String safeName = (fileName == null || fileName.isEmpty()) ? "CL_AquaPipe_Dokumentum.pdf" : fileName;
+                    File outFile = new File(dlDir, safeName);
+                    java.io.FileOutputStream fos = new java.io.FileOutputStream(outFile);
+                    fos.write(bytes);
+                    fos.close();
+                    runOnUiThread(() -> Toast.makeText(MainActivity.this, "Letöltve a Letöltések mappába: " + safeName, Toast.LENGTH_LONG).show());
+                } catch (Exception e) {
+                    runOnUiThread(() -> Toast.makeText(MainActivity.this, "Letöltési hiba: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                }
+            }
+        }, "AndroidDownloadBridge");
+        webView.setDownloadListener(new android.webkit.DownloadListener() {
+            @Override
+            public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimeType, long contentLength) {
+                String fName = android.webkit.URLUtil.guessFileName(url, contentDisposition, mimeType);
+                if (url.startsWith("blob:")) {
+                    String js = "javascript:(function(){var xhr=new XMLHttpRequest();xhr.open('GET','" + url + "',true);xhr.responseType='blob';xhr.onload=function(){if(this.status===200){var r=new FileReader();r.readAsDataURL(this.response);r.onloadend=function(){AndroidDownloadBridge.saveBase64File(r.result,'" + fName + "','" + mimeType + "');};}};xhr.send();})();";
+                    webView.evaluateJavascript(js, null);
+                } else if (url.startsWith("data:")) {
+                    webView.evaluateJavascript("javascript:AndroidDownloadBridge.saveBase64File('" + url + "','" + fName + "','" + mimeType + "');", null);
+                }
+            }
+        });
         webView.loadUrl("https://mobilapppy-rnmb3smbb65ay7hu5t5jhr.streamlit.app/");
     }
 

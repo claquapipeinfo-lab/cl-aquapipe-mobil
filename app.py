@@ -1024,8 +1024,7 @@ elif st.session_state["aktiv_oldal"] == "mentett_dok":
                         if v:
                             u["varos"] = v
                     u["varos"] = ca2.text_input("Város:", value=u["varos"], key=f"{k_pref}_varos")
-                    kk.munkavegzes_helyszine_mezok(u, "app_1")
-                    _ujp_munkavegzes_cel = kk.munkavegzes_helyszine_mezok(st.session_state.get("ujp_ugyfel", {}), "uj_projekt")
+                    _ujp_munkavegzes_cel = kk.munkavegzes_helyszine_mezok(u, "uj_projekt")
                     cb1, cb2, cb3 = st.columns(3)
                     u["tel"] = cb1.text_input("Telefonszám:", value=u["tel"], key=f"{k_pref}_tel")
                     u["email"] = cb2.text_input("E-mail cím:", value=u["email"], key=f"{k_pref}_email")
@@ -1664,6 +1663,9 @@ elif st.session_state["aktiv_oldal"] == "mentett_dok":
 
                     # 1. Nativ Streamlit letolto gomb (PC bongeszoben es sok mobilon azonnal mukodik)
                     st.download_button(f"📦 Teljes adatcsomag letöltése ({zip_nev})", data=zip_adat, file_name=zip_nev, mime="application/zip", type="primary", use_container_width=True, key=f"dlz_{tab_jel}_{ssz}")
+                    fo_pdf = next(((rl[-1], ab) for rl, ab in f_lista if rl[-1].lower().endswith(".pdf")), None)
+                    if fo_pdf:
+                        st.download_button(f"📄 Fő dokumentum PDF letöltése ({fo_pdf[0]})", data=fo_pdf[1], file_name=fo_pdf[0], mime="application/pdf", use_container_width=True, key=f"dlp_{tab_jel}_{ssz}")
 
                     # 2. Supabase HTTPS link_button (telepitett PWA-ban es Android Chrome-ban megnyitja a rendszer-letoltot!)
                     try:

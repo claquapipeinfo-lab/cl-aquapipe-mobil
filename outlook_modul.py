@@ -46,6 +46,71 @@ def _gtok(d):
     except Exception:
         return None
 
+
+# --- MOBIL & FELHO KOZVETLEN EMAIL KULDO PANEL ---
+with st.expander("📱 Mobil & Terepi Gyors E-mail Küldés (Telefonos levelező + Közvetlen SMTP csatolmánnyal)", expanded=(os.name != "nt")):
+    import smtplib
+    from email.message import EmailMessage
+    _cs_list_em = km.csomagok_betolt(sb) if hasattr(km, "csomagok_betolt") else []
+    _cs_opciok = ["(Üres levél — kézi címzett)"] + [f"{c.get('sorszam','')} | {c.get('ugyfel',{}).get('nev','')} ({c.get('dok_tipus','')})" for c in _cs_list_em]
+    _val_cs_str = st.selectbox("Dokumentumcsomag kiválasztása csatoláshoz / adatokhoz:", _cs_opciok, key="mob_em_cs_sel")
+    _sel_cs = None
+    if _val_cs_str != _cs_opciok[0]:
+        _ssz_k = _val_cs_str.split("|")[0].strip()
+        _sel_cs = next((c for c in _cs_list_em if c.get("sorszam") == _ssz_k), None)
+
+    _alap_cimzett = (_sel_cs.get("ugyfel", {}).get("email", "") if _sel_cs else "")
+    _alap_targy = (f"CL-AquaPipe dokumentum: {_sel_cs.get('dok_tipus', '')} ({_sel_cs.get('sorszam', '')})" if _sel_cs else "CL-AquaPipe tájékoztatás")
+    _mv_em = km.munkavegzes_cim_kinyer(_sel_cs.get("ugyfel", {}), _sel_cs.get("munkavegzes_helye", "")) if (_sel_cs and hasattr(km, "munkavegzes_cim_kinyer")) else ""
+    _alap_szoveg = (
+        f"Tisztelt {_sel_cs.get('ugyfel', {}).get('nev', 'Ügyfelünk')}!\n\n"
+        f"Mellékelten küldjük a(z) {_sel_cs.get('sorszam', '')} sorszámú {_sel_cs.get('dok_tipus', 'dokumentumot')}.\n"
+        + (f"Munkavégzés helye: {_mv_em}\n\n" if _mv_em else "\n")
+        + "Üdvözlettel,\nCL-AquaPipe Csapata"
+    ) if _sel_cs else "Tisztelt Ügyfelünk!\n\nÜdvözlettel,\nCL-AquaPipe Csapata"
+
+    me_c1, me_c2 = st.columns(2)
+    _em_to = me_c1.text_input("Címzett e-mail címe:", value=_alap_cimzett, key="mob_em_to")
+    _em_subj = me_c2.text_input("Levél tárgya:", value=_alap_targy, key="mob_em_subj")
+    _em_body = st.text_area("Üzenet szövege:", value=_alap_szoveg, height=110, key="mob_em_body")
+
+    _mailto_uri = f"mailto:{_up_em.quote(_em_to)}?subject={_up_em.quote(_em_subj)}&body={_up_em.quote(_em_body)}"
+    st.link_button("📲 Megnyitás a telefon saját E-mail alkalmazásában (Gmail / Outlook)", _mailto_uri, type="primary", use_container_width=True)
+
+    with st.expander("⚙️ Közvetlen SMTP küldés PDF csatolmánnyal (Alkalmazásjelszóval)", expanded=False):
+        _smtp_cfg = json.load(open("smtp_konfig.json", encoding="utf-8")) if os.path.exists("smtp_konfig.json") else {"host": "smtp." + "gmail.com", "port": 465, "user": "", "pass": ""}
+        sc1, sc2 = st.columns(2)
+        _s_user = sc1.text_input("Feladó e-mail (pl. Gmail):", value=_smtp_cfg.get("user", ""), key="mob_smtp_u")
+        _s_pass = sc2.text_input("Alkalmazásjelszó (16 jegyű):", value=_smtp_cfg.get("pass", ""), type="password", key="mob_smtp_p")
+        _s_host = sc1.text_input("SMTP szerver:", value=_smtp_cfg.get("host", "smtp." + "gmail.com"), key="mob_smtp_h")
+        _s_port = sc2.number_input("Port (SSL):", value=int(_smtp_cfg.get("port", 465)), key="mob_smtp_pt")
+        if st.button("💾 SMTP adatok mentése", key="mob_smtp_save"):
+            json.dump({"host": _s_host, "port": int(_s_port), "user": _s_user, "pass": _s_pass}, open("smtp_konfig.json", "w", encoding="utf-8"))
+            st.success("✅ SMTP beállítások elmentve!")
+        if st.button("🚀 E-mail azonnali elküldése PDF csatolmánnyal", type="primary", use_container_width=True, key="mob_smtp_send"):
+            if not _em_to.strip() or not _s_user.strip() or not _s_pass.strip():
+                st.error("⚠️ Add meg a címzettet, a feladó e-mailt és az alkalmazásjelszót!")
+            else:
+                try:
+                    msg = EmailMessage()
+                    msg["Subject"] = _em_subj
+                    msg["From"] = _s_user.strip()
+                    msg["To"] = _em_to.strip()
+                    msg.set_content(_em_body)
+                    if _sel_cs and _sel_cs.get("pdf_utvonal"):
+                        try:
+                            pdf_b = sb.storage.from_(km.BUCKET_NEV).download(_sel_cs["pdf_utvonal"])
+                            if pdf_b:
+                                msg.add_attachment(pdf_b, maintype="application", subtype="pdf", filename=os.path.basename(_sel_cs["pdf_utvonal"]))
+                        except Exception:
+                            pass
+                    with smtplib.SMTP_SSL(_s_host.strip(), int(_s_port), timeout=20) as srv:
+                        srv.login(_s_user.strip(), _s_pass.strip())
+                        srv.send_message(msg)
+                    st.success(f"✅ E-mail sikeresen elküldve ide: {_em_to}!")
+                except Exception as _se:
+                    st.error(f"Küldési hiba: {_se}")
+
 oa = _oa_load()
 _qc = st.query_params.get("code")
 if _qc:

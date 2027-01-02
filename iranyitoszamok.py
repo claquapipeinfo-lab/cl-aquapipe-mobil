@@ -59,3 +59,7 @@ def email_kuldes_pdf(felado: str, jelszo: str, cimzett: str, targy: str, szoveg:
     with smtplib.SMTP_SSL("://gmail.com", 465, timeout=15) as smtp:
         smtp.login(felado, jelszo)
         smtp.send_message(msg)
+
+
+def telepules_keres(irsz: str) -> str:
+    return IRSZ_ADATOK.get(str(irsz or "").strip()[:4], "")

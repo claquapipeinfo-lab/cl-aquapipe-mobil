@@ -1,3 +1,4 @@
+import kozos_motor as km
 import kiszallas_kozponti as kk
 import io, os, json, fitz
 
@@ -299,11 +300,19 @@ def general_hivatalos_dokumentum(adat: dict) -> io.BytesIO:
     for vs in v_sorok: page.insert_text((44, vy), vs[:52], fontsize=8.2, fontname=fn, color=(0.12, 0.14, 0.18)); vy += 13
     page.insert_text((313, y + 15), "MEGRENDELŐ / ÜGYFÉL ADATAI:", fontsize=9.5, fontname=fn, color=KEK)
     kepv_sor = f"Képviselő: {adat['kepviselo']}" if adat.get("kepviselo") else f"Telefonszám: {adat.get('ugyfel_tel', '')}"
-    hely_sor = f"Munkavégzés helye: {adat['munkavegzes_helye']}" if adat.get("munkavegzes_helye") else f"Fizetési mód: {adat.get('fizetes', 'Készpénz / Átutalás')}"
+    _mv_val = str(adat.get("munkavegzes_helye") or (km.munkavegzes_cim_kinyer(adat.get("ugyfel", {})) if hasattr(km, "munkavegzes_cim_kinyer") else "")).strip()
+    hely_sor = f"Munkavégzés helye: {_mv_val}" if _mv_val else f"Fizetési mód: {adat.get('fizetes', 'Készpénz / Átutalás')}"
     m_sorok = [f"Név: {adat.get('ugyfel_nev', '')}", kepv_sor, f"Székhely / Cím: {adat.get('ugyfel_cim', '')}", f"Adószám: {adat.get('ugyfel_adoszam', '-')}", f"Elérhetőség: {adat.get('ugyfel_tel', '')} / {adat.get('ugyfel_email', '')}", hely_sor]
     my = y + 30
-    for ms in m_sorok: page.insert_text((313, my), ms[:52], fontsize=8.2, fontname=fn, color=(0.12, 0.14, 0.18)); my += 13
+    for ms in m_sorok:
+        if ms.startswith('Munkavégzés helye:') and len(ms) > 50:
+            page.insert_text((313, my), ms[:50], fontsize=8.0, fontname=fn, color=(0.05, 0.25, 0.45)); my += 11
+            page.insert_text((313, my), '  ' + ms[50:102], fontsize=8.0, fontname=fn, color=(0.05, 0.25, 0.45)); my += 12
+        else:
+            page.insert_text((313, my), ms[:52], fontsize=8.2, fontname=fn, color=(0.12, 0.14, 0.18)); my += 13
     y += 126
+    if _mv_val:
+        page, fn, y = _kiemelt_kartya(doc, page, fn, y, f"MUNKAVÉGZÉS PONTOS HELYSZÍNE: {_mv_val}", VILAGOS_ARANY, ARANY, cim, sorszam, datum, hiv, ej)
     if adat.get("szakma_blokk"):
         page, fn, y = _szoveg_sorok_ir(doc, page, fn, y, f"Vállalkozó tevékenységi körei: {str(adat['szakma_blokk']).split('Szakterületek:')[-1].strip()}", 8.2, KEK, 36, 95, cim, sorszam, datum, hiv, ej)
         y += 4
@@ -399,3 +408,20 @@ def general_fotodokumentacio_pdf(adat: dict, fotok: list, fazis_cim: str = "HELY
         except Exception: y += 18
     _labjegyzet_es_oldalszam(doc, lab)
     buf = io.BytesIO(); doc.save(buf); doc.close(); buf.seek(0); return buf
+
+
+def sos_munkalap_pdf(prof, sorszam, datum, bejelentes_ido, erkezes_ido, ingatlan, ugyfel, hibak, tetelek, fizetes, megjegyzes, fotok=None):
+    u = ugyfel if isinstance(ugyfel, dict) else {}
+    mv = km.munkavegzes_cim_kinyer(u) if hasattr(km, "munkavegzes_cim_kinyer") else ""
+    osszeg = sum(int(t.get("Összesen", 0)) for t in (tetelek or []))
+    adat = {
+        "dok_cim": "SOS Hibaelhárítási & Kármentési Munkalap",
+        "sorszam": str(sorszam), "datum": str(datum), "profil_pillanatkep": prof or {},
+        "ugyfel": u, "ugyfel_nev": u.get("nev", ""),
+        "ugyfel_cim": f"{u.get('irsz','')} {u.get('varos','')}, {u.get('utca','')}".strip(", "),
+        "munkavegzes_helye": mv, "ugyfel_tel": u.get("tel", ""), "ugyfel_email": u.get("email", ""),
+        "ugyfel_adoszam": u.get("adoszam", "-"), "ingatlan": ingatlan,
+        "tetelek": tetelek or [], "vegosszeg": f"{osszeg:,}".replace(",", " "),
+        "fizetes": fizetes, "megjegyzes": megjegyzes,
+    }
+    return general_hivatalos_dokumentum(adat).getvalue()
